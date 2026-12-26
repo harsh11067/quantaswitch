@@ -4,7 +4,7 @@
 
 ## Report a weakness
 
-Please report it in private: [open a security advisory](https://github.com/harsh11067/stunning-octo-guide/security/advisories/new). Don't open a public issue for it.
+Please report it in private: [open a security advisory](https://github.com/harsh11067/quantaswitch/security/advisories/new). Don't open a public issue for it.
 
 Helpful in a report: which contract or package, what an attacker needs to have, what they get, and the steps or a failing test. The suite in `contracts/tests` signs real authorization entries, so most attacks fit into a test of a few lines.
 

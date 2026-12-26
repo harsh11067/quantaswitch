@@ -51,7 +51,7 @@ export default function Shield({ look, ready }: PageProps) {
   );
 }
 
-const SETUP = `git clone https://github.com/harsh11067/stunning-octo-guide quantaswitch
+const SETUP = `git clone https://github.com/harsh11067/quantaswitch quantaswitch
 cd quantaswitch && cargo build --release -p qs-verify
 ./target/release/qs-verify keygen`;
 const AT = "handoff";

@@ -1,5 +1,9 @@
 # QuantaSwitch: submission
 
+**▶ [Watch the demo video (2:28)](https://github.com/harsh11067/quantaswitch/releases/download/v3.0.0/demo.mp4)**
+
+[![Recording of the web app on testnet](./assets/demo.webp)](https://github.com/harsh11067/quantaswitch/releases/download/v3.0.0/demo.mp4)
+
 Everything a judge needs on one page. Every claim here can be checked, and the last sections say what is not done.
 
 | | |
@@ -7,9 +11,9 @@ Everything a judge needs on one page. Every claim here can be checked, and the l
 | **Name** | QuantaSwitch |
 | **In one line** | Commit to post-quantum today, switch in one ledger when Q-Day comes, and until then survive a stolen key, or a right key that signs the wrong thing. |
 | **Event** | Stellar Hacks: Full Orbit |
-| **Code** | <https://github.com/harsh11067/stunning-octo-guide> (Apache-2.0) |
+| **Code** | <https://github.com/harsh11067/quantaswitch> (Apache-2.0) |
 | **Network** | Stellar testnet, Protocol 30 |
-| **Video** | [Two and a half minutes](https://github.com/harsh11067/stunning-octo-guide/releases/download/v3.0.0/demo.mp4), recorded from the real app on testnet |
+| **Video** | [Two and a half minutes](https://github.com/harsh11067/quantaswitch/releases/download/v3.0.0/demo.mp4), recorded from the real app on testnet |
 | **Check it in one command** | `npm ci && npm run verify` |
 
 ## The problem
@@ -76,7 +80,7 @@ An ordinary `G…` account can't have a post-quantum signer yet. CAP-72 is a dra
 ## Try it
 
 ```bash
-git clone https://github.com/harsh11067/stunning-octo-guide quantaswitch && cd quantaswitch
+git clone https://github.com/harsh11067/quantaswitch quantaswitch && cd quantaswitch
 npm ci
 npm run verify     # reads testnet and checks every claim
 npm run demo       # about 2 minutes: the whole story with fresh keys, attacks included

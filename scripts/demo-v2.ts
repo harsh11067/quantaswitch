@@ -257,7 +257,7 @@ async function dispute() {
     compromised_since_ledger: latest.sequence - 60,
     disputed_txs: [],
     disputed_destinations: [thief.publicKey()],
-    evidence_uri: "https://github.com/harsh11067/stunning-octo-guide/blob/main/proof.json",
+    evidence_uri: "https://github.com/harsh11067/quantaswitch/blob/main/proof.json",
     evidence_hash: new Uint8Array(32),
   };
   const incidents = new IncidentRegistry(v.qs, v2.incidents);
@@ -333,7 +333,7 @@ async function releases() {
     dar_report_hash: file(`${v}/dar.json`),
     deny_to_allow: claims.denyToAllow,
     rollback_safe: true,
-    notes_uri: `https://github.com/harsh11067/stunning-octo-guide/tree/main/releases/${v}`,
+    notes_uri: `https://github.com/harsh11067/quantaswitch/tree/main/releases/${v}`,
   });
   const propose = async (ring: 0 | 1, m: ReleaseMeta, audited: boolean) => {
     await registry.call("propose", { ring, meta: m, proposer: members[0] }, await sign([0]));

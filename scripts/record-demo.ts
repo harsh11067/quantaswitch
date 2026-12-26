@@ -245,7 +245,7 @@ await click(button("Check them all now"));
 await wait(5);
 await shot("proof");
 await say("");
-await card("Commit today. Switch at Q-Day.", "github.com/harsh11067/stunning-octo-guide · Testnet only, not audited", 4.5);
+await card("Commit today. Switch at Q-Day.", "github.com/harsh11067/quantaswitch · Testnet only, not audited", 4.5);
 rolling = false;
 clearInterval(clock);
 encoder.stdin.end();

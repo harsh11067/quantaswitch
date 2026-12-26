@@ -4,11 +4,13 @@
 
 **Commit to a post-quantum key today. Switch when Ed25519 breaks. Keep your money even if a key is already stolen, or the right key signs the wrong thing.**
 
-[![ci](https://github.com/harsh11067/stunning-octo-guide/actions/workflows/ci.yml/badge.svg)](https://github.com/harsh11067/stunning-octo-guide/actions/workflows/ci.yml)
-[![watchtower](https://github.com/harsh11067/stunning-octo-guide/actions/workflows/watchtower.yml/badge.svg)](https://github.com/harsh11067/stunning-octo-guide/actions/workflows/watchtower.yml)
+[![ci](https://github.com/harsh11067/quantaswitch/actions/workflows/ci.yml/badge.svg)](https://github.com/harsh11067/quantaswitch/actions/workflows/ci.yml)
+[![watchtower](https://github.com/harsh11067/quantaswitch/actions/workflows/watchtower.yml/badge.svg)](https://github.com/harsh11067/quantaswitch/actions/workflows/watchtower.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-b9a5ff)](./LICENSE)
 ![Stellar Protocol 30, testnet](https://img.shields.io/badge/Stellar-Protocol%2030%20testnet-b9a5ff)
 ![Not audited](https://img.shields.io/badge/audit-none%20yet-ffcf8a)
+
+**[▶ Watch the demo video (2:28)](https://github.com/harsh11067/quantaswitch/releases/download/v3.0.0/demo.mp4)**
 
 [Proof](./docs/PROOF.md) · [Architecture](./docs/ARCHITECTURE.md) · [Version 2](./docs/v2/README.md) · [Version 3](./docs/v3/README.md) · [Lifeboat](./docs/LIFEBOAT.md) · [Tests](./docs/TESTING.md) · [Limits](./docs/LIMITS.md) · [For judges](./docs/SUBMISSION.md)
 
@@ -32,9 +34,9 @@ A Stellar address **is** an Ed25519 public key. A large quantum computer could t
 
 ## See it
 
-<a href="https://github.com/harsh11067/stunning-octo-guide/releases/download/v3.0.0/demo.mp4"><img src="./docs/assets/demo.webp" alt="Recording of the web app on testnet: a theft is run again, a lying page is exposed, and a sleeping account is carried to safety" width="100%"></a>
+<a href="https://github.com/harsh11067/quantaswitch/releases/download/v3.0.0/demo.mp4"><img src="./docs/assets/demo.webp" alt="Recording of the web app on testnet: a theft is run again, a lying page is exposed, and a sleeping account is carried to safety" width="100%"></a>
 
-[The whole video, two and a half minutes](https://github.com/harsh11067/stunning-octo-guide/releases/download/v3.0.0/demo.mp4), three times slower than this and with captions. Waiting for the network is cut out, and each cut says so.
+[The whole video, two and a half minutes](https://github.com/harsh11067/quantaswitch/releases/download/v3.0.0/demo.mp4), three times slower than this and with captions. Waiting for the network is cut out, and each cut says so.
 
 <table>
 <tr>
@@ -98,7 +100,7 @@ This shows the mechanics and not the scale, on accounts whose day lasts seconds.
 You need Node 22.13 or newer. No secrets, no wallet, no local network.
 
 ```bash
-git clone https://github.com/harsh11067/stunning-octo-guide quantaswitch && cd quantaswitch
+git clone https://github.com/harsh11067/quantaswitch quantaswitch && cd quantaswitch
 npm ci
 npm run verify     # checks every claim against testnet, read-only
 npm run app        # the web app, on http://localhost:5173
@@ -190,7 +192,7 @@ The full example is [`app/src/snippets/openzeppelin.ts`](./app/src/snippets/open
 
 ## Security
 
-Report a weakness [in private](https://github.com/harsh11067/stunning-octo-guide/security/advisories/new). [SECURITY.md](./SECURITY.md) says what counts, and [AUDIT.md](./docs/AUDIT.md) is the package for whoever audits this: scope, invariants, trust assumptions, known issues, and how to run every check.
+Report a weakness [in private](https://github.com/harsh11067/quantaswitch/security/advisories/new). [SECURITY.md](./SECURITY.md) says what counts, and [AUDIT.md](./docs/AUDIT.md) is the package for whoever audits this: scope, invariants, trust assumptions, known issues, and how to run every check.
 
 The most important limits, and [all of them here](./docs/LIMITS.md):
 

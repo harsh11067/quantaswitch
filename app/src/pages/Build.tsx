@@ -6,7 +6,7 @@ import canaryCode from "../snippets/canary.rs?raw";
 import ozCode from "../snippets/openzeppelin.ts?raw";
 import { Choice, Copy, Page, type PageProps } from "./Page.tsx";
 
-const REPO = "https://github.com/harsh11067/stunning-octo-guide";
+const REPO = "https://github.com/harsh11067/quantaswitch";
 /** The snippets are real files, checked and run. Only this path differs. */
 const fromRoot = (code: string) => code.replaceAll("../../../", "./").trim();
 
