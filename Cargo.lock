@@ -2001,12 +2001,21 @@ dependencies = [
  "quanta-guard",
  "quanta-shared",
  "quanta-shared-v2",
+ "quanta-vault",
  "quantum-canary",
  "release-registry",
  "serde_json",
  "sha2",
  "soroban-sdk",
  "witness-verifier",
+]
+
+[[package]]
+name = "quanta-vault"
+version = "0.1.0"
+dependencies = [
+ "policy-kernel",
+ "soroban-sdk",
 ]
 
 [[package]]

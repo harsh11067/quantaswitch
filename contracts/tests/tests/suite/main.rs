@@ -14,6 +14,7 @@ mod matrix;
 mod outcome;
 mod oz;
 mod passport;
+mod vault;
 mod recovery;
 mod releases;
 mod rescue;

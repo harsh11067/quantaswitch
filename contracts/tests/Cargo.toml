@@ -25,6 +25,7 @@ canary-policy = { path = "../canary-policy" }
 policy-kernel = { path = "../policy-kernel" }
 oz-types = { path = "../oz-types" }
 quanta-guard = { path = "../quanta-guard" }
+quanta-vault = { path = "../quanta-vault" }
 witness-verifier = { path = "../witness-verifier" }
 asset-passport = { path = "../asset-passport" }
 module-registry = { path = "../module-registry" }
