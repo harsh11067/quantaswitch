@@ -14,7 +14,6 @@ mod matrix;
 mod outcome;
 mod oz;
 mod passport;
-mod vault;
 mod recovery;
 mod releases;
 mod rescue;
@@ -24,6 +23,7 @@ mod rescue_scope;
 mod shield;
 mod shield_invariants;
 mod two_keys;
+mod vault;
 mod wasm;
 
 use quanta_account::QuantaError;

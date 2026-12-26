@@ -332,7 +332,7 @@ impl QuantaVault {
         let last = seen(&env, &w, &s);
         // One that a sign of life has ended makes room for a new one.
         match s.estate.pop_front() {
-            Some(e) if last <= e.opened => return Err(VaultError::Twice),
+            Some(e) if !e.ended(last) => return Err(VaultError::Twice),
             _ => {}
         }
         let now = clock(&env);
@@ -385,7 +385,7 @@ impl QuantaVault {
         let s = state(&env);
         let e = s.estate.first().ok_or(VaultError::NoEstate)?;
         // An owner who only uses the everyday account is alive too.
-        if seen(&env, &w, &s) > e.opened {
+        if e.ended(seen(&env, &w, &s)) {
             return Err(VaultError::StillAlive);
         }
         if e.confirmed.len() < w.confirms {
@@ -596,7 +596,7 @@ fn needs(env: &Env, p: &Policy, s: &State, i: &Intent) -> Result<Judged, VaultEr
     let mut input = Input {
         now,
         rules: kernel::Rules {
-            known_only: p.first_hours > 0,
+            known_only: true,
             verified_only: p.verified_only,
             trip_percent: p.trip_percent,
             trip_count: p.trip_count,
@@ -745,6 +745,14 @@ fn seen(env: &Env, w: &Will, s: &State) -> u64 {
 
 /// Everything that leaves counts towards the day's total, also what admins
 /// allowed.
+impl Estate {
+    /// Nobody had been seen for long when it was opened, so a sign of life in
+    /// the same second came after it.
+    fn ended(&self, last_seen: u64) -> bool {
+        last_seen >= self.opened
+    }
+}
+
 fn charge(p: &Policy, s: &mut State, token: &Address, amount: i128, now: kernel::Clock) {
     let Some(n) = p.tiers.iter().position(|t| t.token == *token) else {
         return;

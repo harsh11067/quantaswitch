@@ -133,7 +133,9 @@ fn a_first_payment_is_public_for_a_day_and_happens_once() {
 fn announcements_run_out() {
     let g = Guarded::plain();
     g.announce(E, &g.payment(&g.thief, 500)).unwrap();
-    g.wait(8 * DAY);
+    g.wait(8 * DAY - 5);
+    assert!(g.client().preview(&g.acct, &g.payment(&g.thief, 500)).now);
+    g.wait(5);
     no!(g, g.pay(E, &g.thief, 500), NewPayee);
 }
 
@@ -712,6 +714,45 @@ fn unreadable_money_functions_get_no_benefit_from_a_list() {
     );
 }
 
+/// Nearly the same call is another call.
+#[test]
+fn a_disguise_is_read_as_what_it_is() {
+    let g = Guarded::new(|g, p| p.callable = vec![g.env(), g.w.other_token.clone()]);
+    let env = g.env();
+    let listed = g.w.other_token.clone();
+    let see = |to: &Address, f: &str, args: Vec<Val>| {
+        let p = g.client().preview(&g.acct, &g.call_of(to, f, args));
+        (p.now, p.reason)
+    };
+    let (yes, unknown) = ((true, 0), (false, G::UnknownContract as u32));
+    let pay: Vec<Val> = (g.acct.clone(), g.alice.clone(), 5i128).into_val(env);
+    let inside: Vec<Val> = (g.w.token.clone(), Symbol::new(env, "transfer"), pay).into_val(env);
+    // The account's own `execute` is what it carries. Somebody else's isn't.
+    assert_eq!(see(&g.acct, "execute", inside.clone()), yes);
+    assert_eq!(see(&g.thief, "execute", inside.clone()), unknown);
+    let why = see(&g.acct, "remove_policy", inside.clone());
+    assert_eq!(why, (false, G::Settings as u32));
+    let mut longer = inside;
+    longer.push_back(1u32.into_val(env));
+    let why = see(&g.acct, "execute", longer);
+    assert_eq!(why, (false, G::Opaque as u32));
+    // Another function that happens to take an amount.
+    let two: Vec<Val> = (g.acct.clone(), 5i128).into_val(env);
+    let four =
+        |who: &Address| -> Vec<Val> { (who.clone(), g.thief.clone(), 5i128, 9u32).into_val(env) };
+    assert_eq!(see(&listed, "vote", two), yes);
+    assert_eq!(see(&listed, "vote", four(&g.acct)), yes);
+    // Someone else's money, or too many words.
+    let theirs: Vec<Val> = (g.thief.clone(), 5i128).into_val(env);
+    assert_eq!(see(&listed, "burn", theirs), unknown);
+    let long: Vec<Val> = (g.acct.clone(), 5i128, 1u32).into_val(env);
+    assert_eq!(see(&listed, "burn", long), unknown);
+    assert_eq!(see(&listed, "approve", four(&g.thief)), unknown);
+    let mut long = four(&g.acct);
+    long.push_back(1u32.into_val(env));
+    assert_eq!(see(&listed, "approve", long), unknown);
+}
+
 // ---- stopping ---------------------------------------------------------------
 
 #[test]
@@ -735,7 +776,9 @@ fn one_guardian_stops_a_theft_and_cannot_steal() {
     g.pay(E, &g.alice, 1).unwrap();
     // The same guardian can't keep the account closed.
     no!(g, g.as_guardian("stop", args.clone()), TooSoon);
-    g.wait(2 * DAY);
+    g.wait(2 * DAY - 65);
+    no!(g, g.as_guardian("stop", args.clone()), TooSoon);
+    g.wait(5);
     g.as_guardian("stop", args).unwrap();
 }
 
@@ -1161,19 +1204,25 @@ fn deals_with_fake_assets_are_refused() {
     let p = swap(&other);
     assert_eq!((p.reason, p.wait_secs), (G::UnknownAsset as u32, Some(DAY)));
     // More addresses than the guard wants to look up.
-    let many = Vec::<Address>::from_iter(env, (0..9).map(|_| Address::generate(env)));
-    let c = g.call_of(&g.haven, "swap", vec![env, many.into_val(env)]);
-    assert_eq!(
-        g.client().preview(&g.acct, &c).reason,
-        G::UnknownAsset as u32
-    );
-    // Hidden four levels deep.
-    let deep: Val = vec![env, vec![env, vec![env, vec![env, fake.clone()]]]].into_val(env);
-    let c = g.call_of(&g.haven, "swap", vec![env, deep]);
-    assert_eq!(
-        g.client().preview(&g.acct, &c).reason,
-        G::UnknownAsset as u32
-    );
+    let see = |args: Val| {
+        let c = g.call_of(&g.haven, "swap", vec![env, args]);
+        g.client().preview(&g.acct, &c).reason
+    };
+    let many = |n| Vec::<Address>::from_iter(env, (0..n).map(|_| Address::generate(env)));
+    assert_eq!(see(many(8).into_val(env)), 0);
+    assert_eq!(see(many(9).into_val(env)), G::UnknownAsset as u32);
+    // Hidden in lists and maps, as a value or as a name. Deeper than that the
+    // guard doesn't look, and doesn't say yes either.
+    let (found, lost) = (G::FakeAsset as u32, G::UnknownAsset as u32);
+    let deeper = |v: Val| -> Val { vec![env, v].into_val(env) };
+    let list: Val = vec![env, fake.clone()].into_val(env);
+    let value: Val = Map::from_array(env, [(1u32, fake.clone())]).into_val(env);
+    let name: Val = Map::from_array(env, [(fake.clone(), 1u32)]).into_val(env);
+    for hidden in [list, value, name] {
+        assert_eq!(see(hidden), found);
+        assert_eq!(see(deeper(deeper(hidden))), found);
+        assert_eq!(see(deeper(deeper(deeper(hidden)))), lost);
+    }
 }
 
 #[test]
@@ -1259,6 +1308,54 @@ fn its_records_stay_alive_while_the_account_is_used() {
     assert!(ttl(&peri) < 60 * 17_280);
     g.pay(E, &g.alice, 1).unwrap();
     assert_eq!((ttl(&key), ttl(&peri)), (180 * 17_280, 180 * 17_280));
+}
+
+#[test]
+fn the_guard_itself_stays_alive_too() {
+    let g = Guarded::plain();
+    let env = g.env();
+    let ttl = || {
+        env.as_contract(&g.guard, || {
+            soroban_sdk::testutils::storage::Instance::get_ttl(&env.storage().instance())
+        })
+    };
+    g.pay(E, &g.alice, 1).unwrap();
+    assert_eq!(ttl(), 120 * 17_280);
+    g.wait(100 * DAY);
+    g.pay(E, &g.alice, 1).unwrap();
+    assert_eq!(ttl(), 120 * 17_280);
+    // What an auditor said lives on when it is said again.
+    let hash = BytesN::from_array(env, &[4; 32]);
+    let key: Vec<Val> = (Symbol::new(env, "Of"), hash.clone(), g.auditor.clone()).into_val(env);
+    let ttl = || env.as_contract(&g.registry, || env.storage().persistent().get_ttl(&key));
+    for _ in 0..2 {
+        let until = env.ledger().timestamp() + 900 * DAY;
+        env.mock_all_auths();
+        g.registry()
+            .attest(&g.auditor, &hash, &String::from_str(env, ""), &hash, &until);
+        env.set_auths(&[]);
+        assert_eq!(ttl(), 180 * 17_280);
+        g.wait(130 * DAY);
+    }
+}
+
+#[test]
+fn it_knows_when_the_owner_was_last_seen() {
+    let g = Guarded::plain();
+    let now = || Some(g.env().ledger().timestamp());
+    g.wait(DAY);
+    g.pay(E, &g.alice, 1).unwrap();
+    let then = now();
+    assert_eq!(g.client().last_seen(&g.acct), then);
+    // A guardian isn't the owner.
+    g.wait(DAY);
+    g.as_guardian(
+        "stop",
+        (g.acct.clone(), g.guardian.0.clone()).into_val(g.env()),
+    )
+    .unwrap();
+    assert_eq!(g.client().last_seen(&g.acct), then);
+    assert_eq!(g.client().last_seen(&g.thief), None);
 }
 
 #[test]

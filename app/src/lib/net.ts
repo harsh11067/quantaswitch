@@ -1,11 +1,11 @@
 /** Reading the network, and a throwaway payer. Nothing here needs an account. */
 import { Horizon } from "@quantaswitch/radar/horizon";
 import { type ScanResult, classicVerdict, decodeAddress, scan as scanAddress } from "@quantaswitch/radar/scan";
-import { QuantaSwitch } from "@quantaswitch/sdk";
-import { Keypair, rpc } from "@stellar/stellar-sdk";
+import { PatientServer, QuantaSwitch } from "@quantaswitch/sdk";
+import { Keypair } from "@stellar/stellar-sdk";
 import { HORIZON_URL, MAINNET_HORIZON_URL, PASSPHRASE, RPC_URL, d } from "./config.ts";
 
-export const server = new rpc.Server(RPC_URL);
+export const server = new PatientServer(RPC_URL);
 /** Reads need a source address, but nothing is ever signed with it. */
 export const reader = QuantaSwitch.withFeeAccount(RPC_URL, PASSPHRASE, Keypair.random());
 export const radar = { horizon: new Horizon(HORIZON_URL), qs: reader, accountWasm: d.wasm.account };

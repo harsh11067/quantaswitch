@@ -4,6 +4,7 @@ import { Horizon, executePlan, fromStroops, planMigration, scan, toStroops } fro
 import {
   type ArmParams,
   PHASES,
+  PatientServer,
   PqKey,
   QuantaError,
   QuantaSwitch,
@@ -18,7 +19,7 @@ import {
 } from "@quantaswitch/sdk";
 import { entropyToMnemonic, generateMnemonic, mnemonicToEntropy, validateMnemonic } from "@scure/bip39";
 import { wordlist } from "@scure/bip39/wordlists/english.js";
-import { Asset, Keypair, Networks, rpc, xdr } from "@stellar/stellar-sdk";
+import { Asset, Keypair, Networks, xdr } from "@stellar/stellar-sdk";
 import { Wallet } from "./wallet.ts";
 
 const HELP = `quanta: post-quantum accounts for Stellar (testnet)
@@ -80,7 +81,7 @@ const done = (what: string, r: TxResult) =>
 async function client(payer: Keypair): Promise<QuantaSwitch> {
   if (!opt.sponsor) return QuantaSwitch.withFeeAccount(RPC_URL, Networks.TESTNET, payer);
   const submitter = await Sponsored.connect(opt.sponsor, Networks.TESTNET);
-  return new QuantaSwitch({ server: new rpc.Server(RPC_URL), passphrase: Networks.TESTNET, submitter });
+  return new QuantaSwitch({ server: new PatientServer(RPC_URL), passphrase: Networks.TESTNET, submitter });
 }
 
 /** Shows a new break-glass phrase once and returns its on-chain root. */
@@ -127,7 +128,7 @@ async function open() {
 
 async function init() {
   const wallet = Wallet.create(opt.wallet);
-  await new rpc.Server(RPC_URL).fundAddress(wallet.payer.publicKey());
+  await new PatientServer(RPC_URL).fundAddress(wallet.payer.publicKey());
   const qs = await client(wallet.payer);
   const genesis = opt.classical
     ? { tag: "Classical" as const }

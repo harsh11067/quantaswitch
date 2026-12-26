@@ -13,6 +13,7 @@ import {
   rpc,
   xdr,
 } from "@stellar/stellar-sdk";
+import { PatientServer } from "./server.ts";
 import { ACCOUNT_ERRORS, CANARY_ERRORS, type ErrorNames, OutcomeUnknown, QuantaError, parseError } from "./errors.ts";
 import type { PqKey, PqKeyRef, PqSignature, Signer } from "./keys.ts";
 import {
@@ -133,7 +134,7 @@ export class QuantaSwitch {
 
   /** A client whose transactions are paid by an Ed25519 fee account. */
   static withFeeAccount(rpcUrl: string, passphrase: string, payer: Keypair | TxSigner): QuantaSwitch {
-    const server = new rpc.Server(rpcUrl);
+    const server = new PatientServer(rpcUrl);
     const submitter = new FeeAccount(server, passphrase, payer);
     return new QuantaSwitch({ server, passphrase, submitter });
   }
@@ -155,10 +156,14 @@ export class QuantaSwitch {
     return sim.result!.retval;
   }
 
-  /** Finds out which authorizations a call needs, without signing any. */
-  async prepare(id: string, fn: string, args: xdr.ScVal[], names: ErrorNames = ACCOUNT_ERRORS): Promise<AuthorizedCall & { ledger: number }> {
+  /**
+   * Finds out which authorizations a call needs, without signing any. With
+   * `nested`, somebody may also be asked by a contract further in, such as a
+   * guardian whose word an account passes on.
+   */
+  async prepare(id: string, fn: string, args: xdr.ScVal[], names: ErrorNames = ACCOUNT_ERRORS, nested = false): Promise<AuthorizedCall & { ledger: number }> {
     const func = invocation(id, fn, args);
-    const sim = ok(await this.server.simulateTransaction(this.#tx({ func, auth: [] })), names);
+    const sim = ok(await this.server.simulateTransaction(this.#tx({ func, auth: [] }), undefined, nested ? "record_allow_nonroot" : undefined), names);
     return { func, auth: sim.result?.auth ?? [], recorded: sim.transactionData.build(), ledger: sim.latestLedger, names };
   }
 

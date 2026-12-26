@@ -1,0 +1,35 @@
+{
+  "network": "public",
+  "source": "https://horizon.stellar.org/assets",
+  "counted_at": "2026-12-26T21:25:43.907Z",
+  "note": "Another asset with the same name isn't always a fraud. It is always another asset.",
+  "assets": {
+    "USDC": {
+      "real": {
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+        "domain": "circle.com"
+      },
+      "others": 610,
+      "others_spelled_the_same": 601,
+      "others_held_by_somebody": 609,
+      "accounts_that_trust_another_one": 119299
+    },
+    "EURC": {
+      "real": {
+        "issuer": "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2",
+        "domain": "circle.com"
+      },
+      "others": 112,
+      "others_spelled_the_same": 112,
+      "others_held_by_somebody": 112,
+      "accounts_that_trust_another_one": 15492
+    },
+    "XLM": {
+      "real": "the network's own",
+      "others": 947,
+      "others_spelled_the_same": 878,
+      "others_held_by_somebody": 943,
+      "accounts_that_trust_another_one": 189158
+    }
+  }
+}

@@ -111,6 +111,20 @@ fn unsound_plans_are_refused() {
 }
 
 #[test]
+fn eight_calls_and_eight_bounds_fit() {
+    let t = T::new();
+    let e = &t.env;
+    let mut bounds = vec![e, t.bound(&t.xlm, -40), t.bound(&t.usdc, 8)];
+    for _ in 0..6 {
+        let other = e.register_stellar_asset_contract_v2(Address::generate(e));
+        bounds.push_back(t.bound(&other.address(), 0));
+    }
+    let calls = Vec::from_iter(e, (0..8).map(|_| t.swap(1)));
+    assert_eq!(t.run(calls, bounds).unwrap().len(), 8);
+    assert_eq!(t.held(), (192, 8));
+}
+
+#[test]
 fn nobody_else_can_run_it() {
     let t = T::new();
     let e = &t.env;

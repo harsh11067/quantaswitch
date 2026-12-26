@@ -1,11 +1,11 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { Keypair, Networks, rpc } from "@stellar/stellar-sdk";
-import { QuantaSwitch } from "../packages/sdk/src/index.ts";
+import { Keypair, Networks } from "@stellar/stellar-sdk";
+import { PatientServer, QuantaSwitch } from "../packages/sdk/src/index.ts";
 
 export const RPC_URL = process.env.RPC_URL ?? "https://soroban-testnet.stellar.org";
 export const PASSPHRASE = Networks.TESTNET;
 export const XLM = 10_000_000n;
-export const server = new rpc.Server(RPC_URL);
+export const server = new PatientServer(RPC_URL);
 
 const DEPLOYMENTS = new URL("../deployments.json", import.meta.url);
 
@@ -43,6 +43,30 @@ export interface DeploymentsV2 {
   wasm: Record<WasmV2, string>;
 }
 
+/** The guard, the vault and what they rely on. They stand beside v1 and v2. */
+export const WASM_V4 = {
+  guard: "target/wasm/quanta_guard.wasm",
+  vault: "target/wasm/quanta_vault.wasm",
+  passport: "target/wasm/asset_passport.wasm",
+  modules: "target/wasm/module_registry.wasm",
+  witness: "target/wasm/witness_verifier.wasm",
+  outcome: "target/wasm/outcome.wasm",
+  /** OpenZeppelin's smart account, with nothing of ours in it. */
+  oz_wallet: "contracts/tests/fixtures/oz_wallet.wasm",
+} as const;
+export type WasmV4 = keyof typeof WASM_V4;
+export interface DeploymentsV4 {
+  deployed_at: string;
+  guard: string;
+  passport: string;
+  modules: string;
+  witness: string;
+  outcome: string;
+  /** Contract address of each asset that the passport has verified. */
+  assets: Record<string, string>;
+  wasm: Record<WasmV4, string>;
+}
+
 export interface Deployments {
   network: "testnet";
   deployed_at: string;
@@ -58,6 +82,7 @@ export interface Deployments {
   /** SHA-256 of each contract's code. */
   wasm: Record<Wasm, string>;
   v2?: DeploymentsV2;
+  v4?: DeploymentsV4;
 }
 
 export function loadDeployments(): Deployments {
@@ -71,6 +96,12 @@ export function loadV2(): DeploymentsV2 {
   const { v2 } = loadDeployments();
   if (!v2) throw new Error("deployments.json has no v2 section: run `npm run deploy:v2`");
   return v2;
+}
+
+export function loadV4(): DeploymentsV4 {
+  const { v4 } = loadDeployments();
+  if (!v4) throw new Error("deployments.json has no v4 section: run `npm run deploy:v4`");
+  return v4;
 }
 
 /** A client paid for by a fresh Friendbot-funded key. No secrets needed. */

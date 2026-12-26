@@ -69,6 +69,33 @@ CPU is the instruction budget the transaction declared after its final simulatio
 | 65 | another ordinary account boards, with a crew of two friends | 2,103,286 | 0.5% | 0.18233 | 2,260 |
 | 65a | it loses its key, and both friends call distress | 1,606,455 | 0.4% | 0.03409 | 1,460 |
 | 65b | its money moves to its haven. For a distress call nobody earns anything | 2,012,795 | 0.5% | 0.00101 | 1,308 |
+| G1 | an unchanged OpenZeppelin account is born with the guard on its first rule | 5,333,796 | 1.3% | 0.52126 | 5,152 |
+| G2 | the owner pays 10 XLM to somebody known, at once | 7,751,148 | 1.9% | 0.06027 | 7,584 |
+| G5 | the owner announces 300 XLM to a new payee. A guardian stands behind it | 10,154,887 | 2.5% | 0.06916 | 8,776 |
+| G5b | after a public day the payment goes through, exactly as announced | 7,918,139 | 2.0% | 0.04409 | 7,732 |
+| G6 | a thief who has fooled the witness, too, announces 600 XLM to themself | 13,143,177 | 3.3% | 0.07022 | 13,572 |
+| G6a | a guardian presses stop: a day's freeze, and the announcement is gone | 1,916,556 | 0.5% | 0.00093 | 1,124 |
+| G6c | the owner still reaches the haven | 7,703,491 | 1.9% | 0.00276 | 7,584 |
+| G7 | the owner announces a rule for an agent: 2 XLM a call, 5 a day, one shop | 11,416,252 | 2.9% | 0.06977 | 10,700 |
+| G7a | two public days later the agent is hired | 11,074,664 | 2.8% | 0.22469 | 9,364 |
+| G7b | the agent buys something for 2 XLM, with a key of its own | 4,245,258 | 1.1% | 0.01969 | 2,100 |
+| G8 | somebody reveals the tripwire's secret: the agent is out, and the account freezes | 1,228,601 | 0.3% | 0.00068 | 780 |
+| G9 | a deal, signed for its outcome: nothing may be missing afterwards | 9,798,992 | 2.4% | 0.02591 | 3,424 |
+| T1 | a vault for six people: no key alone can move anything | 2,161,040 | 0.5% | 0.02111 | 3,344 |
+| T2b | a second person approves | 2,173,556 | 0.5% | 0.01208 | 932 |
+| T2c | a stranger carries it out: 50 XLM to a known payee | 1,669,957 | 0.4% | 0.00110 | 636 |
+| T4c | one person whose only job is to say no rejects it | 2,024,109 | 0.5% | 0.00086 | 932 |
+| T5 | the vault trades with a contract, only if nothing is missing afterwards | 2,512,519 | 0.6% | 0.00109 | 792 |
+| T6a | one freezer stops everything | 2,005,458 | 0.5% | 0.02391 | 824 |
+| T6c | and brings all of it to the haven, the only place a freezer can send it | 2,078,735 | 0.5% | 0.00120 | 1,128 |
+| T7 | two public days later, a member whose key was stolen is replaced | 1,870,177 | 0.5% | 0.00070 | 436 |
+| L1 | one person's vault, with two heirs and a friend | 2,081,885 | 0.5% | 0.02050 | 3,224 |
+| L3 | after two silent days an heir says so, in public | 2,025,924 | 0.5% | 0.53176 | 832 |
+| L4 | the owner was only travelling. One tap ends it | 2,017,952 | 0.5% | 0.00092 | 824 |
+| L5 | silence again, and this time nobody answers | 2,031,577 | 0.5% | 0.05492 | 832 |
+| L5b | the friend agrees that it is time | 2,068,442 | 0.5% | 0.01191 | 840 |
+| L6 | a quarter goes to the heirs, 60 to 40 | 1,452,717 | 0.4% | 0.05229 | 744 |
+| L7 | two days later the rest follows | 1,473,841 | 0.4% | 0.00117 | 744 |
 <!-- testnet:end -->
 
 ## What it means

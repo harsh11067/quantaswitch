@@ -6,7 +6,8 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { Keypair } from "@stellar/stellar-sdk";
 import { NUMS_MESSAGE, P256_MESSAGE, QuantaSwitch, ReleaseRegistry, executableOf, numsPoint, p256Point, toHex } from "../packages/sdk/src/index.ts";
-import { PASSPHRASE, RPC_URL, WASM, WASM_V2, type Wasm, loadDeployments, loadV2, server } from "./lib.ts";
+import { Passport, evidenceHash } from "../packages/guard/src/index.ts";
+import { PASSPHRASE, RPC_URL, WASM, WASM_V2, WASM_V4, type Wasm, loadDeployments, loadV2, loadV4, server } from "./lib.ts";
 
 const HORIZON = process.env.HORIZON_URL ?? "https://horizon-testnet.stellar.org";
 let failures = 0;
@@ -55,6 +56,7 @@ interface Lane {
 interface Proof {
   rows: Row[];
   v2: { contracts: Record<string, string>; rows: Row[] };
+  v4: { contracts: Record<string, string>; rows: Row[] };
   lab: { replays: Record<string, { baseline: Lane; shielded: Lane }> };
 }
 const proof = JSON.parse(readFileSync(new URL("../proof.json", import.meta.url), "utf8")) as Proof;
@@ -77,6 +79,30 @@ const replays = Object.entries(proof.lab.replays);
 const shields = await Promise.all(replays.map(([, r]) => executableOf(server, r.shielded.account)));
 check(`the ${replays.length} accounts that the lab defended run the code in deployments.json`, replays.length === 12 && shields.every((s) => s === v2.wasm.account));
 
+// The account is the firewall: OpenZeppelin's code with our guard on it, and the vault.
+const v4 = loadV4();
+const ours = proof.v4.contracts;
+const running4 = [
+  ["guard", v4.guard, v4.wasm.guard],
+  ["asset passport", v4.passport, v4.wasm.passport],
+  ["module registry", v4.modules, v4.wasm.modules],
+  ["witness verifier", v4.witness, v4.wasm.witness],
+  ["outcome contract", v4.outcome, v4.wasm.outcome],
+  ["guarded example account", ours.example_oz_account!, v4.wasm.oz_wallet],
+  ["example treasury", ours.example_vault!, v4.wasm.vault],
+  ["example legacy vault", ours.example_legacy_vault!, v4.wasm.vault],
+] as const;
+const code4 = await Promise.all(running4.map(([, id]) => executableOf(server, id)));
+running4.forEach(([name, , wasm], i) => check(`the ${name} runs the code in deployments.json`, code4[i] === wasm));
+const passport = new Passport(qs, v4.passport);
+const [vouched, faked, record] = await Promise.all([passport.look(v4.assets.USDC!), passport.look(ours.example_fake_usdc!), passport.record(v4.assets.USDC!)]);
+check("the passport calls USDC verified", vouched === "verified");
+check("the passport calls our own asset with the same name a lookalike", faked === "lookalike");
+for (const n of [1, 2]) {
+  const e = JSON.parse(readFileSync(new URL(`../docs/v4/evidence/usdc-testnet-${n}.json`, import.meta.url), "utf8")) as Parameters<typeof evidenceHash>[0];
+  check(`USDC: the evidence from ${e.domain} has the hash that its attester put on chain`, record?.votes.some((v) => toHex(v.evidence) === toHex(evidenceHash(e))) === true);
+}
+
 // The council committed to these files before the releases ran anywhere.
 const sha256 = (path: string) => createHash("sha256").update(readFileSync(new URL(`../${path}`, import.meta.url))).digest("hex");
 const registry = new ReleaseRegistry(qs, live.release_registry_DRILL!);
@@ -90,6 +116,7 @@ for (const version of ["3.0.0", "3.1.0-drill"]) {
 const builds = [
   ...(Object.entries(WASM) as [Wasm, string][]).map(([name, file]) => [name, file, d.wasm[name]] as const),
   ...(Object.entries(WASM_V2) as [keyof typeof WASM_V2, string][]).map(([name, file]) => [`v2 ${name}`, file, v2.wasm[name]] as const),
+  ...(Object.entries(WASM_V4) as [keyof typeof WASM_V4, string][]).map(([name, file]) => [`v4 ${name}`, file, v4.wasm[name]] as const),
 ];
 for (const [name, file, deployed] of builds) {
   const path = new URL(`../${file}`, import.meta.url);
@@ -105,7 +132,7 @@ type Sent = Row & { tx: string };
 const lab = replays.flatMap(([id, r]) =>
   (["baseline", "shielded"] as const).flatMap((side) => r[side].steps.map((s, i): Row => ({ id: `${id}, ${side} ${i + 1}`, name: s.what, expect: s.result === "refused" ? "fail" : "ok", tx: s.tx }))),
 );
-const rows = [...proof.rows, ...proof.v2.rows, ...lab].filter((r): r is Sent => r.tx !== undefined);
+const rows = [...proof.rows, ...proof.v2.rows, ...proof.v4.rows, ...lab].filter((r): r is Sent => r.tx !== undefined);
 const outcome = async (r: Sent): Promise<string> => {
   const res = await fetch(`${HORIZON}/transactions/${r.tx}`, { signal: AbortSignal.timeout(20_000) });
   if (res.status === 404) return "not found (testnet resets now and then: run npm run demo)";

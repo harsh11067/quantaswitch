@@ -1631,5 +1631,571 @@
         }
       }
     }
+  },
+  "v4": {
+    "generated_at": "2026-12-26T22:18:39.940Z",
+    "contracts": {
+      "guard": "CCT3LHNWQCOWBREFZY6YVQSQJXC6DL5Z4WWQOG2VN6T5UZ77RDHRWCLD",
+      "passport": "CDVCYV7J3FZ25YWLBG6NHSSMUYMUNE5UMM3BUXOKHKWWTULPNV4TGYDQ",
+      "module_registry": "CC2NPAML4BW4PWPMJXGBF65ZCV4F25I32NMC7YTC6TAIQ5QI24VM6RYZ",
+      "witness_verifier": "CB7T7R4VI4V7JBGNQURIT4ZWX3M7NHZ4A6K5O7IAY573SJPTPGZXLKDO",
+      "outcome": "CDURDRG4QQE6ZNCL6PTIOTJLWUR2WSDK7K53PDS2UU3QM5VM53KJKXYI",
+      "example_oz_account": "CB4X4VR42A6GMAN7SHUN32NU5ZUKU5FGCAUCFOHTXJEKFIBUJFJEV3DP",
+      "example_legacy_vault": "CDITJLXXOAFN5HVLXPRJK7KONN2D7YUMHYF75QF4CRBFVEFMH5VHNTFX",
+      "example_vault": "CBHZIMHD35IDM2B25Z7X235AHUZ4OH6C4FWPOIEJ242OCTP5M6HI4LFY",
+      "example_fake_usdc": "CB6GHX666H3ECXDTO2KCODNKQVALBC2HQXSZAYEZBMDXVIMUNAKZHRJ7"
+    },
+    "facts": {
+      "legacy": {
+        "given_to_heirs": "4000000000"
+      },
+      "guard": {
+        "lost_to_a_thief_with_every_owner_key": "0",
+        "held_at_the_end": "6680000000",
+        "stage": 2,
+        "rehearsal": true
+      },
+      "treasury": {
+        "stolen_keys": 5,
+        "lost": "0",
+        "in_the_haven": "9500000000"
+      }
+    },
+    "rows": [
+      {
+        "id": "G1",
+        "name": "an unchanged OpenZeppelin account is born with the guard on its first rule",
+        "expect": "ok",
+        "tx": "308e49eb535ad5d5e3fbb102b709fbf97de1ec451999ac96d1cc1bf69565f622",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/308e49eb535ad5d5e3fbb102b709fbf97de1ec451999ac96d1cc1bf69565f622",
+        "cpu": 5333796,
+        "fee_stroops": "5212628",
+        "tx_bytes": 5152
+      },
+      {
+        "id": "G2",
+        "name": "the owner pays 10 XLM to somebody known, at once",
+        "expect": "ok",
+        "tx": "ba33e76d556f4a52a2d37b0822bbda9c95b2af6ca904bd76d35c57d6f3187126",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/ba33e76d556f4a52a2d37b0822bbda9c95b2af6ca904bd76d35c57d6f3187126",
+        "cpu": 7751148,
+        "fee_stroops": "602738",
+        "tx_bytes": 7584
+      },
+      {
+        "id": "G3",
+        "name": "a thief with BOTH owner keys pays themself",
+        "expect": "fail",
+        "error": "NewPayee",
+        "tx": "0f1befaa5fce9fc39352a4aabb9e878e081037775e204ca520f00f3d73e34d10",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/0f1befaa5fce9fc39352a4aabb9e878e081037775e204ca520f00f3d73e34d10"
+      },
+      {
+        "id": "G3a",
+        "name": "the thief sends more than the daily budget to somebody known",
+        "expect": "fail",
+        "error": "OverBudget",
+        "tx": "45027e3408d519b381e75e5a6cc21866246dbd136563f9103cff069fe896e299",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/45027e3408d519b381e75e5a6cc21866246dbd136563f9103cff069fe896e299"
+      },
+      {
+        "id": "G3b",
+        "name": "the thief asks for an allowance instead of a payment",
+        "expect": "fail",
+        "error": "Allowance",
+        "tx": "17d0a21637eaa7c1f28613dcf5832386278d57eb8043664c12ea2dd4c952fe6a",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/17d0a21637eaa7c1f28613dcf5832386278d57eb8043664c12ea2dd4c952fe6a"
+      },
+      {
+        "id": "G3c",
+        "name": "the thief adds a rule that the guard isn't on",
+        "expect": "fail",
+        "error": "OpenRule",
+        "tx": "1e4480b4274c15cb859c8a6ba7a9050a8ca15b71f9c21bc5f53fe1fe0b0de962",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/1e4480b4274c15cb859c8a6ba7a9050a8ca15b71f9c21bc5f53fe1fe0b0de962"
+      },
+      {
+        "id": "G3d",
+        "name": "a signer whose verifier no auditor of this account has read",
+        "expect": "fail",
+        "error": "Unattested",
+        "tx": "5405ce77c8308113a2f84dee08b66f31cce6c1a703a978c5766a913a980ae559",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/5405ce77c8308113a2f84dee08b66f31cce6c1a703a978c5766a913a980ae559"
+      },
+      {
+        "id": "G3e",
+        "name": "the thief takes the guard off",
+        "expect": "fail",
+        "error": "Settings",
+        "tx": "4830eaeb1cca868a37206ed7714256bb8e006d818671cb258586b2b84d985147",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/4830eaeb1cca868a37206ed7714256bb8e006d818671cb258586b2b84d985147"
+      },
+      {
+        "id": "G3f",
+        "name": "the thief announces a payment, without the witness",
+        "expect": "fail",
+        "error": "WitnessMissing",
+        "tx": "6232802040c06969f71d63fe56062a77b080017a92930e8b473c14e9e935655d",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/6232802040c06969f71d63fe56062a77b080017a92930e8b473c14e9e935655d"
+      },
+      {
+        "id": "G3g",
+        "name": "the thief lies to the witness about what is signed",
+        "expect": "fail",
+        "error": "WitnessBlind",
+        "tx": "abc5aea2065457f0806399fd280066a85290c8959316eabc3cd9a8a5ee7debf4",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/abc5aea2065457f0806399fd280066a85290c8959316eabc3cd9a8a5ee7debf4"
+      },
+      {
+        "id": "G4",
+        "name": "a good price for something that only calls itself USDC",
+        "expect": "fail",
+        "error": "FakeAsset",
+        "tx": "e9630df4f2625671e3c476841821ff4100d9e1ba9aa83444b8e5b0a3f0456c0e",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/e9630df4f2625671e3c476841821ff4100d9e1ba9aa83444b8e5b0a3f0456c0e"
+      },
+      {
+        "id": "G5",
+        "name": "the owner announces 300 XLM to a new payee. A guardian stands behind it",
+        "expect": "ok",
+        "tx": "fc2bfd6c6dadfd77ee355db102beb30de1263144d93faf620cdf2c4ebcc52480",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/fc2bfd6c6dadfd77ee355db102beb30de1263144d93faf620cdf2c4ebcc52480",
+        "cpu": 10154887,
+        "fee_stroops": "691551",
+        "tx_bytes": 8776
+      },
+      {
+        "id": "G5a",
+        "name": "the thief, with both keys, calls it off",
+        "expect": "fail",
+        "error": "Backed",
+        "tx": "98178c5f6e146c192502730be71bf9b8f30a819a60c39c05718549628cd7826e",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/98178c5f6e146c192502730be71bf9b8f30a819a60c39c05718549628cd7826e"
+      },
+      {
+        "id": "G5b",
+        "name": "after a public day the payment goes through, exactly as announced",
+        "expect": "ok",
+        "tx": "afa7105d6baeb8e62fb8d64c7761030b307d7e284e9ecb445bf1dbf8d06b47d3",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/afa7105d6baeb8e62fb8d64c7761030b307d7e284e9ecb445bf1dbf8d06b47d3",
+        "cpu": 7918139,
+        "fee_stroops": "440864",
+        "tx_bytes": 7732
+      },
+      {
+        "id": "G6",
+        "name": "a thief who has fooled the witness, too, announces 600 XLM to themself",
+        "expect": "ok",
+        "tx": "4f3bb4b128e6c35906033b1ec1128e9c1e623769bc2c7aa5cb1c1c066f0206fb",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/4f3bb4b128e6c35906033b1ec1128e9c1e623769bc2c7aa5cb1c1c066f0206fb",
+        "cpu": 13143177,
+        "fee_stroops": "702163",
+        "tx_bytes": 13572
+      },
+      {
+        "id": "G6a",
+        "name": "a guardian presses stop: a day's freeze, and the announcement is gone",
+        "expect": "ok",
+        "tx": "2f28c9106cf5ba3fd84bae9bba192014fc137a178ce1ceed629be63d9a358260",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/2f28c9106cf5ba3fd84bae9bba192014fc137a178ce1ceed629be63d9a358260",
+        "cpu": 1916556,
+        "fee_stroops": "9260",
+        "tx_bytes": 1124
+      },
+      {
+        "id": "G6b",
+        "name": "the thief pays somebody known from the frozen account",
+        "expect": "fail",
+        "error": "Frozen",
+        "tx": "dee1472aec70e26b42db7f309ffa53e9b47612f0dcffab3fe6be22125aefba4a",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/dee1472aec70e26b42db7f309ffa53e9b47612f0dcffab3fe6be22125aefba4a"
+      },
+      {
+        "id": "G6c",
+        "name": "the owner still reaches the haven",
+        "expect": "ok",
+        "tx": "efdef659a2295f2e1bd0012095fdea8e0638acc5fb9b758e856d084bcbd04bcc",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/efdef659a2295f2e1bd0012095fdea8e0638acc5fb9b758e856d084bcbd04bcc",
+        "cpu": 7703491,
+        "fee_stroops": "27596",
+        "tx_bytes": 7584
+      },
+      {
+        "id": "G6d",
+        "name": "the day passes, but the theft was cancelled",
+        "expect": "fail",
+        "error": "NewPayee",
+        "tx": "77fdc05e567cff08eada0edefe94af69e4f8d4adb4daff924fc79347a17769fb",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/77fdc05e567cff08eada0edefe94af69e4f8d4adb4daff924fc79347a17769fb"
+      },
+      {
+        "id": "G7",
+        "name": "the owner announces a rule for an agent: 2 XLM a call, 5 a day, one shop",
+        "expect": "ok",
+        "tx": "5f29ac1e42abedb3029595d3d89a026a29c99d21a2958a1de0abaf0383f742e5",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/5f29ac1e42abedb3029595d3d89a026a29c99d21a2958a1de0abaf0383f742e5",
+        "cpu": 11416252,
+        "fee_stroops": "697654",
+        "tx_bytes": 10700
+      },
+      {
+        "id": "G7a",
+        "name": "two public days later the agent is hired",
+        "expect": "ok",
+        "tx": "c56ec4acb6868284e382e2bd61020e7f33ecaca902e09370f6db559a477a85c9",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/c56ec4acb6868284e382e2bd61020e7f33ecaca902e09370f6db559a477a85c9",
+        "cpu": 11074664,
+        "fee_stroops": "2246891",
+        "tx_bytes": 9364
+      },
+      {
+        "id": "G7b",
+        "name": "the agent buys something for 2 XLM, with a key of its own",
+        "expect": "ok",
+        "tx": "c0d224b576de7a926ab3c60dc5cd7ad7b7517ea96256ea5af6d34c273195d7b7",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/c0d224b576de7a926ab3c60dc5cd7ad7b7517ea96256ea5af6d34c273195d7b7",
+        "cpu": 4245258,
+        "fee_stroops": "196902",
+        "tx_bytes": 2100
+      },
+      {
+        "id": "G7c",
+        "name": "a prompt injection makes the agent pay the thief",
+        "expect": "fail",
+        "error": "MandatePayee",
+        "tx": "40eff907924bae347d19d6ebd2a3cef6bbca11b66f718a7796f4de1b8be74f8d",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/40eff907924bae347d19d6ebd2a3cef6bbca11b66f718a7796f4de1b8be74f8d"
+      },
+      {
+        "id": "G7d",
+        "name": "the agent pays the shop too much at once",
+        "expect": "fail",
+        "error": "MandateOver",
+        "tx": "a22c21d571b95f91c9254c477e43cd7e0dbd9a4d4eed3c87b51324522d5201ff",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/a22c21d571b95f91c9254c477e43cd7e0dbd9a4d4eed3c87b51324522d5201ff"
+      },
+      {
+        "id": "G7e",
+        "name": "the agent calls a contract it has no business with",
+        "expect": "fail",
+        "error": "MandateCall",
+        "tx": "a0cbd5677fe051e56847058cfd07cd5c028899945cfac675643d78f78a8fa3fe",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/a0cbd5677fe051e56847058cfd07cd5c028899945cfac675643d78f78a8fa3fe"
+      },
+      {
+        "id": "G8",
+        "name": "somebody reveals the tripwire's secret: the agent is out, and the account freezes",
+        "expect": "ok",
+        "tx": "331b237e48d0fba5bde0b35f8bbb6414834d104c51933088abc727388a68e1d5",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/331b237e48d0fba5bde0b35f8bbb6414834d104c51933088abc727388a68e1d5",
+        "cpu": 1228601,
+        "fee_stroops": "6816",
+        "tx_bytes": 780
+      },
+      {
+        "id": "G8a",
+        "name": "the freeze is over, but the agent's mandate isn't coming back",
+        "expect": "fail",
+        "error": "MandateEnded",
+        "tx": "01fe9d6bd835491e6ee504ac7ef42c2f22ae5c5530ca298f9b6841dca0a34082",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/01fe9d6bd835491e6ee504ac7ef42c2f22ae5c5530ca298f9b6841dca0a34082"
+      },
+      {
+        "id": "G9",
+        "name": "a deal, signed for its outcome: nothing may be missing afterwards",
+        "expect": "ok",
+        "tx": "16e7c659a7e73b5a32c8c3f291983e18fb2f79eaab046dddc2b7d17effcd84f6",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/16e7c659a7e73b5a32c8c3f291983e18fb2f79eaab046dddc2b7d17effcd84f6",
+        "cpu": 9798992,
+        "fee_stroops": "259109",
+        "tx_bytes": 3424
+      },
+      {
+        "id": "G9a",
+        "name": "the market turns crooked between signing and landing",
+        "expect": "fail",
+        "error": "Broken",
+        "tx": "71e2c64b165204a016f9d101c901e0ce2ea3d2376ef1530bfdd4eee4861070d3",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/71e2c64b165204a016f9d101c901e0ce2ea3d2376ef1530bfdd4eee4861070d3"
+      },
+      {
+        "id": "T1",
+        "name": "a vault for six people: no key alone can move anything",
+        "expect": "ok",
+        "tx": "e141abe9f3b1aca918b88c374f1b5df1bfe4089029ae57177b1e70c4b2905479",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/e141abe9f3b1aca918b88c374f1b5df1bfe4089029ae57177b1e70c4b2905479",
+        "cpu": 2161040,
+        "fee_stroops": "211141",
+        "tx_bytes": 3344
+      },
+      {
+        "id": "T2",
+        "name": "one person starts a payment, and tries to make it alone",
+        "expect": "fail",
+        "error": "Signers",
+        "tx": "60e7a2ecd5837fef1d857d05006ddde7fa859a22c52cb954f14d8a68305b1ed7",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/60e7a2ecd5837fef1d857d05006ddde7fa859a22c52cb954f14d8a68305b1ed7"
+      },
+      {
+        "id": "T2a",
+        "name": "they approve their own payment",
+        "expect": "fail",
+        "error": "OwnIntent",
+        "tx": "0845bd53351b4d08962aa04db6d0fdde305c65693e5902739752308fb00e43d3",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/0845bd53351b4d08962aa04db6d0fdde305c65693e5902739752308fb00e43d3"
+      },
+      {
+        "id": "T2b",
+        "name": "a second person approves",
+        "expect": "ok",
+        "tx": "b8c91c6a5dbd32108b9743a6ebbca4226d3db84bfeaac270b943c6ef249a5f23",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/b8c91c6a5dbd32108b9743a6ebbca4226d3db84bfeaac270b943c6ef249a5f23",
+        "cpu": 2173556,
+        "fee_stroops": "120756",
+        "tx_bytes": 932
+      },
+      {
+        "id": "T2c",
+        "name": "a stranger carries it out: 50 XLM to a known payee",
+        "expect": "ok",
+        "tx": "3556d76971f36c035d44ca0a99e0e5f42c7ebcca420caf6cd26a9416e918c24c",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/3556d76971f36c035d44ca0a99e0e5f42c7ebcca420caf6cd26a9416e918c24c",
+        "cpu": 1669957,
+        "fee_stroops": "10959",
+        "tx_bytes": 636
+      },
+      {
+        "id": "T3",
+        "name": "51 more on the same day is 101 in total, so it needs a third person",
+        "expect": "fail",
+        "error": "Signers",
+        "tx": "684a60d678018d0feefa0ef93a214af2b4a14f96bd45e91e49641051a20d252d",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/684a60d678018d0feefa0ef93a214af2b4a14f96bd45e91e49641051a20d252d"
+      },
+      {
+        "id": "T4",
+        "name": "a thief with TWO keys pays a new address: nobody else has read it",
+        "expect": "fail",
+        "error": "WitnessMissing",
+        "tx": "a613d43328d93971c0cada93ea63c8f3df0a12b7ad8a1382b49a6385fd88eb49",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/a613d43328d93971c0cada93ea63c8f3df0a12b7ad8a1382b49a6385fd88eb49"
+      },
+      {
+        "id": "T4a",
+        "name": "the verifier was shown something harmless",
+        "expect": "fail",
+        "error": "WitnessBlind",
+        "tx": "b68bc8756408f5e84db040cd24ea9681462b73e7cd6c7005918bef4563302870",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/b68bc8756408f5e84db040cd24ea9681462b73e7cd6c7005918bef4563302870"
+      },
+      {
+        "id": "T4b",
+        "name": "the verifier is fooled as well: the first payment waits a day all the same",
+        "expect": "fail",
+        "error": "TooEarly",
+        "tx": "a2637ca6bd634cb1b96b4286fd657d5d8ae72b67aed11d1d5ff00d47ca974dbc",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/a2637ca6bd634cb1b96b4286fd657d5d8ae72b67aed11d1d5ff00d47ca974dbc"
+      },
+      {
+        "id": "T4c",
+        "name": "one person whose only job is to say no rejects it",
+        "expect": "ok",
+        "tx": "4522905d55cc220c75a4ba7b99c61c67c60f24d112bbc5ef62d3682965ccf775",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/4522905d55cc220c75a4ba7b99c61c67c60f24d112bbc5ef62d3682965ccf775",
+        "cpu": 2024109,
+        "fee_stroops": "8628",
+        "tx_bytes": 932
+      },
+      {
+        "id": "T4d",
+        "name": "the thief tries again",
+        "expect": "fail",
+        "error": "NoSuchIntent",
+        "tx": "ffefe8c72f540e3b6ab0760f1214d95d2b34c5fba9d460ce370431408c11149a",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/ffefe8c72f540e3b6ab0760f1214d95d2b34c5fba9d460ce370431408c11149a"
+      },
+      {
+        "id": "T5",
+        "name": "the vault trades with a contract, only if nothing is missing afterwards",
+        "expect": "ok",
+        "tx": "084fbad0094ae274307029c6f9b811139490fa14d7c37c13ec193a4746c5ce45",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/084fbad0094ae274307029c6f9b811139490fa14d7c37c13ec193a4746c5ce45",
+        "cpu": 2512519,
+        "fee_stroops": "10919",
+        "tx_bytes": 792
+      },
+      {
+        "id": "T5a",
+        "name": "the market turns crooked after everybody has approved",
+        "expect": "fail",
+        "error": "Broken",
+        "tx": "c92247a4c7c335935b6b9f6ad4e7e65b08509e9e8194c11c19f20315a5996cb6",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/c92247a4c7c335935b6b9f6ad4e7e65b08509e9e8194c11c19f20315a5996cb6"
+      },
+      {
+        "id": "T6",
+        "name": "three admins' keys are stolen: the vault still says for two days what they are up to",
+        "expect": "fail",
+        "error": "TooEarly",
+        "tx": "f2a4c53da746adcb99bfb394f477f202166479a534c4177fa38a83fdf9d1292e",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/f2a4c53da746adcb99bfb394f477f202166479a534c4177fa38a83fdf9d1292e"
+      },
+      {
+        "id": "T6a",
+        "name": "one freezer stops everything",
+        "expect": "ok",
+        "tx": "82de2fecf73b0fb537f7baec345bb9e3fd62b51a1d12b2ec68131d5fd4b38f70",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/82de2fecf73b0fb537f7baec345bb9e3fd62b51a1d12b2ec68131d5fd4b38f70",
+        "cpu": 2005458,
+        "fee_stroops": "239131",
+        "tx_bytes": 824
+      },
+      {
+        "id": "T6b",
+        "name": "a payment from the frozen vault",
+        "expect": "fail",
+        "error": "Frozen",
+        "tx": "0c6e046660fc10444c20f8b91002bb32f45c074276cd5edd30f14908708ae9e5",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/0c6e046660fc10444c20f8b91002bb32f45c074276cd5edd30f14908708ae9e5"
+      },
+      {
+        "id": "T6c",
+        "name": "and brings all of it to the haven, the only place a freezer can send it",
+        "expect": "ok",
+        "tx": "e1f428f73a6b681f038844e88f2b12ec3783460f8ee45c6db6134575a83a6f08",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/e1f428f73a6b681f038844e88f2b12ec3783460f8ee45c6db6134575a83a6f08",
+        "cpu": 2078735,
+        "fee_stroops": "12013",
+        "tx_bytes": 1128
+      },
+      {
+        "id": "T7",
+        "name": "two public days later, a member whose key was stolen is replaced",
+        "expect": "ok",
+        "tx": "3d27d3f19f6bc4a0fa88d944dd9f2c20aeec18c7ddaf200cc5c964910670bc64",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/3d27d3f19f6bc4a0fa88d944dd9f2c20aeec18c7ddaf200cc5c964910670bc64",
+        "cpu": 1870177,
+        "fee_stroops": "7013",
+        "tx_bytes": 436
+      },
+      {
+        "id": "T8",
+        "name": "the old key starts a payment",
+        "expect": "fail",
+        "error": "WrongRole",
+        "tx": "4d2ae0775a0d5a291e1f50d2f75d61b9c619ea21074d27d479d9e08394d017cf",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/4d2ae0775a0d5a291e1f50d2f75d61b9c619ea21074d27d479d9e08394d017cf"
+      },
+      {
+        "id": "L1",
+        "name": "one person's vault, with two heirs and a friend",
+        "expect": "ok",
+        "tx": "310bbb5136cac16536891b9a3236c8a2b70bc76cb465901c49c37948a360e544",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/310bbb5136cac16536891b9a3236c8a2b70bc76cb465901c49c37948a360e544",
+        "cpu": 2081885,
+        "fee_stroops": "204996",
+        "tx_bytes": 3224
+      },
+      {
+        "id": "L2",
+        "name": "an heir can't wait",
+        "expect": "fail",
+        "error": "StillAlive",
+        "tx": "a97db0e80fc6830867f18774c3012cd24789699f738c80ee3d7fe839893c74c6",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/a97db0e80fc6830867f18774c3012cd24789699f738c80ee3d7fe839893c74c6"
+      },
+      {
+        "id": "L3",
+        "name": "after two silent days an heir says so, in public",
+        "expect": "ok",
+        "tx": "1496ebe4013cec1e7ced044a5ca7984447e93693edd4c833aeb3c3336821f548",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/1496ebe4013cec1e7ced044a5ca7984447e93693edd4c833aeb3c3336821f548",
+        "cpu": 2025924,
+        "fee_stroops": "5317583",
+        "tx_bytes": 832
+      },
+      {
+        "id": "L4",
+        "name": "the owner was only travelling. One tap ends it",
+        "expect": "ok",
+        "tx": "cce4414e7350bd9459198fa4f1267d8f80bf1396ff7a03d3aad20deac0767025",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/cce4414e7350bd9459198fa4f1267d8f80bf1396ff7a03d3aad20deac0767025",
+        "cpu": 2017952,
+        "fee_stroops": "9209",
+        "tx_bytes": 824
+      },
+      {
+        "id": "L4a",
+        "name": "the heirs try to go on",
+        "expect": "fail",
+        "error": "NoEstate",
+        "tx": "7dfc68147c45e02ceab7e97f5e0d797db278431bcff82f0e4b137d79ddbb18f8",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/7dfc68147c45e02ceab7e97f5e0d797db278431bcff82f0e4b137d79ddbb18f8"
+      },
+      {
+        "id": "L5",
+        "name": "silence again, and this time nobody answers",
+        "expect": "ok",
+        "tx": "23b6d1c46ef609709c8a767b4dc1eba6c8941ee314a46636d5b38de81a28b43f",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/23b6d1c46ef609709c8a767b4dc1eba6c8941ee314a46636d5b38de81a28b43f",
+        "cpu": 2031577,
+        "fee_stroops": "549183",
+        "tx_bytes": 832
+      },
+      {
+        "id": "L5a",
+        "name": "one heir alone isn't enough",
+        "expect": "fail",
+        "error": "Signers",
+        "tx": "09d56a0240cdbb0467eaeceae44dabc4f83e0802b2b2e31ce95a22f31d7ce854",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/09d56a0240cdbb0467eaeceae44dabc4f83e0802b2b2e31ce95a22f31d7ce854"
+      },
+      {
+        "id": "L5b",
+        "name": "the friend agrees that it is time",
+        "expect": "ok",
+        "tx": "77491405debb10649ac34bec719d8858eb9aca3c729c1898e37df5960e1f82d6",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/77491405debb10649ac34bec719d8858eb9aca3c729c1898e37df5960e1f82d6",
+        "cpu": 2068442,
+        "fee_stroops": "119067",
+        "tx_bytes": 840
+      },
+      {
+        "id": "L5c",
+        "name": "the owner is called for one more day",
+        "expect": "fail",
+        "error": "TooEarly",
+        "tx": "10ac833db08ea96cac14dab2bc7d78fc1e41fd5c8d1c41aaf2d9a703ba3fe147",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/10ac833db08ea96cac14dab2bc7d78fc1e41fd5c8d1c41aaf2d9a703ba3fe147"
+      },
+      {
+        "id": "L6",
+        "name": "a quarter goes to the heirs, 60 to 40",
+        "expect": "ok",
+        "tx": "60e8cbcfd4bb75d46dbe5d2c6f31ab6b0ce9c3f15c9f222fdeaae165543075d5",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/60e8cbcfd4bb75d46dbe5d2c6f31ab6b0ce9c3f15c9f222fdeaae165543075d5",
+        "cpu": 1452717,
+        "fee_stroops": "522938",
+        "tx_bytes": 744
+      },
+      {
+        "id": "L6a",
+        "name": "the rest has to wait: the owner could still come back",
+        "expect": "fail",
+        "error": "NothingDue",
+        "tx": "f6b70b3dabbf9299127f396099bf52743aa9191896ffda7bc5a934fb29d48a8d",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/f6b70b3dabbf9299127f396099bf52743aa9191896ffda7bc5a934fb29d48a8d"
+      },
+      {
+        "id": "L7",
+        "name": "two days later the rest follows",
+        "expect": "ok",
+        "tx": "a599d7d60326329ecb47a570f679c036a6716901eae1572f86414d1b5f1da202",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/a599d7d60326329ecb47a570f679c036a6716901eae1572f86414d1b5f1da202",
+        "cpu": 1473841,
+        "fee_stroops": "11674",
+        "tx_bytes": 744
+      }
+    ]
   }
 }

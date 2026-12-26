@@ -1,0 +1,10 @@
+{
+  "asset": "USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+  "network": "Test SDF Network ; September 2015",
+  "domain": "testanchor.stellar.org",
+  "url": "https://testanchor.stellar.org/.well-known/stellar.toml",
+  "named": true,
+  "points_back": false,
+  "sha256": "d916b599158a655041b220085c35671e65b2953302b7adc07af154c9e6b61e5e",
+  "seen": "2026-12-26"
+}

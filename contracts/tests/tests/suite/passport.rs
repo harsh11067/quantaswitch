@@ -222,10 +222,54 @@ fn records_are_kept_alive_by_votes() {
         &(soroban_sdk::Symbol::new(&t.env, "Record"), token),
         &t.env,
     );
-    let ttl = t
-        .env
-        .as_contract(&t.at, || t.env.storage().persistent().get_ttl(&key));
-    assert_eq!(ttl, 180 * 17_280);
+    let mut folded = [0u8; 12];
+    folded.copy_from_slice(&fold(b"USDC"));
+    let ticker: Vec<soroban_sdk::Val> = soroban_sdk::IntoVal::into_val(
+        &(
+            soroban_sdk::Symbol::new(&t.env, "Ticker"),
+            BytesN::from_array(&t.env, &folded),
+        ),
+        &t.env,
+    );
+    let ttl = |k| {
+        t.env
+            .as_contract(&t.at, || t.env.storage().persistent().get_ttl(k))
+    };
+    let own = || {
+        t.env.as_contract(&t.at, || {
+            soroban_sdk::testutils::storage::Instance::get_ttl(&t.env.storage().instance())
+        })
+    };
+    for _ in 0..2 {
+        assert_eq!((ttl(&key), ttl(&ticker)), (180 * 17_280, 180 * 17_280));
+        assert_eq!(own(), 120 * 17_280);
+        t.env
+            .ledger()
+            .with_mut(|l| l.sequence_number += 100 * 17_280);
+        t.say(0, &asset(&t.env, "USDC", &[1; 32]), Opinion::Vouch);
+    }
+}
+
+#[test]
+fn long_names_count_as_well() {
+    let t = T::new(1);
+    let e = &t.env;
+    let real = t.say(0, &asset(e, "LONGESTNAME1", &[1; 32]), Opinion::Vouch);
+    assert_eq!(t.c().look(&real), Class::Verified);
+    let twin = sac(e, &asset(e, "L0NGESTNAMEl", &[2; 32]));
+    assert_eq!(t.c().look(&twin), Class::Lookalike);
+    let other = sac(e, &asset(e, "LONGESTNAME2", &[2; 32]));
+    assert_eq!(t.c().look(&other), Class::Unknown);
+}
+
+#[test]
+fn twelve_attesters_and_no_more() {
+    let t = T::new(1);
+    let e = &t.env;
+    let list = |n| Vec::from_iter(e, (0..n).map(|_| Address::generate(e)));
+    let r = t.c().try_propose(&t.who[0], &list(13), &1);
+    assert_eq!(r, Err(Ok(P::InvalidSetup)));
+    t.c().propose(&t.who[0], &list(12), &12);
 }
 
 #[test]

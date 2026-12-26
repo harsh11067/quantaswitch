@@ -27,8 +27,8 @@ A Stellar address **is** an Ed25519 public key. A large quantum computer could t
 | | |
 |---|---|
 | **12** | kinds of theft replayed against two accounts each. Stolen: 5,340 of 12,000 XLM without the shield, 42 with it |
-| **97** | steps of two demos on testnet. 95 have a transaction you can open, the others are refused before they become one |
-| **34** | of them are attacks and mistakes, each refused with exactly the expected error |
+| **157** | steps of three demos on testnet. 155 have a transaction you can open, the others are refused before they become one |
+| **67** | of them are attacks and mistakes, each refused with exactly the expected error |
 | **49.1 billion XLM** | guarded by Ed25519 alone on Mainnet, counted from one complete ledger |
 <!-- numbers:end -->
 

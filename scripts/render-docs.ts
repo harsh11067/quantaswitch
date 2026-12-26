@@ -20,7 +20,7 @@ interface Lab {
   replays: Record<string, Replay>;
 }
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
-const proof = JSON.parse(read("proof.json")) as { generated_at: string; contracts: Record<string, string>; rows: Row[]; v2: { generated_at: string; contracts: Record<string, string>; rows: Row[] }; lab: Lab };
+const proof = JSON.parse(read("proof.json")) as { generated_at: string; contracts: Record<string, string>; rows: Row[]; v2: { generated_at: string; contracts: Record<string, string>; rows: Row[] }; v4: { generated_at: string; contracts: Record<string, string>; rows: Row[] }; lab: Lab };
 const d = JSON.parse(read("deployments.json"));
 
 function fill(path: string, name: string, body: string): void {
@@ -42,6 +42,7 @@ const table = (run: { generated_at: string; rows: Row[] }) =>
   ].join("\n");
 fill("docs/PROOF.md", "proof", table(proof));
 fill("docs/PROOF.md", "proof-v2", table(proof.v2));
+fill("docs/PROOF.md", "proof-v4", table(proof.v4));
 
 const c = (id: string) => `[\`${id}\`](https://stellar.expert/explorer/testnet/${id.startsWith("G") ? "account" : "contract"}/${id})`;
 const { lab } = proof;
@@ -92,7 +93,7 @@ fill(
   ].join("\n\n"),
 );
 
-const all = [...proof.rows, ...proof.v2.rows];
+const all = [...proof.rows, ...proof.v2.rows, ...proof.v4.rows];
 fill(
   "README.md",
   "numbers",
@@ -100,7 +101,7 @@ fill(
     "| | |",
     "|---|---|",
     `| **${lab.total.replays}** | kinds of theft replayed against two accounts each. Stolen: ${n(lab.total.lost_baseline)} of ${n(lab.total.at_stake)} XLM without the shield, ${n(lab.total.lost_shielded)} with it |`,
-    `| **${all.length}** | steps of two demos on testnet. ${all.filter((r) => r.tx).length} have a transaction you can open, the others are refused before they become one |`,
+    `| **${all.length}** | steps of three demos on testnet. ${all.filter((r) => r.tx).length} have a transaction you can open, the others are refused before they become one |`,
     `| **${all.filter((r) => r.expect !== "ok").length}** | of them are attacks and mistakes, each refused with exactly the expected error |`,
     `| **49.1 billion XLM** | guarded by Ed25519 alone on Mainnet, counted from one complete ledger |`,
   ].join("\n"),
@@ -144,13 +145,33 @@ fill(
   ].join("\n"),
 );
 
+const live4 = proof.v4.contracts;
+fill(
+  "docs/PROOF.md",
+  "contracts-v4",
+  [
+    "| Contract | ID |",
+    "|---|---|",
+    `| \`quanta-guard\`, the policy for OpenZeppelin accounts. One for everybody | ${c(d.v4.guard)} |`,
+    `| \`witness-verifier\` | ${c(d.v4.witness)} |`,
+    `| \`asset-passport\`. Its three attesters are ours | ${c(d.v4.passport)} |`,
+    `| \`module-registry\`, open to every auditor | ${c(d.v4.modules)} |`,
+    `| \`outcome\` | ${c(d.v4.outcome)} |`,
+    `| USDC on testnet, verified by the passport | ${c(d.v4.assets.USDC)} |`,
+    `| Example OpenZeppelin account with the guard | ${c(live4.example_oz_account!)} |`,
+    `| Example \`quanta-vault\` of six people, robbed and rescued | ${c(live4.example_vault!)} |`,
+    `| Example \`quanta-vault\` of one person, handed to the heirs | ${c(live4.example_legacy_vault!)} |`,
+    `| An asset of our own that calls itself USDC, **FAKE on purpose** | ${c(live4.example_fake_usdc!)} |`,
+  ].join("\n"),
+);
+
 fill(
   "docs/BENCHMARKS.md",
   "testnet",
   [
     "| Row | Operation | CPU instructions | % of limit | Fee charged (XLM) | Tx bytes |",
     "|---|---|---|---|---|---|",
-    ...[...proof.rows, ...proof.v2.rows]
+    ...all
       .filter((r) => r.expect === "ok" && r.cpu)
       .map((r) => `| ${r.id} | ${r.name} | ${n(r.cpu!)} | ${((r.cpu! / 400e6) * 100).toFixed(1)}% | ${(Number(r.fee_stroops) / 1e7).toFixed(5)} | ${n(r.tx_bytes!)} |`),
   ].join("\n"),

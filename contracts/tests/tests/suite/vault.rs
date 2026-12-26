@@ -212,6 +212,10 @@ impl T {
     fn on(&self, who: &Address, func: &str, id: u64) -> Result<(), V> {
         self.by(who, func, (who.clone(), id).into_val(&self.env))
     }
+    fn ttl(&self, key: &Vec<Val>) -> u32 {
+        self.env
+            .as_contract(&self.at, || self.env.storage().persistent().get_ttl(key))
+    }
     fn just(&self, who: &Address, func: &str) -> Result<(), V> {
         self.by(who, func, (who.clone(),).into_val(&self.env))
     }
@@ -320,7 +324,8 @@ fn a_new_payee_waits_a_day_and_is_known_then() {
     let new = Address::generate(&t.env);
     let id = t.propose(&t.anna, t.pay(&new, 10)).unwrap();
     t.yes(&[&t.ben], id);
-    assert_eq!(t.c().needs(&id).flags, flag::NEW_PAYEE);
+    let n = t.c().needs(&id);
+    assert_eq!((n.flags, n.reason), (flag::NEW_PAYEE, V::TooEarly as u32));
     assert_eq!(t.run(id), Err(V::TooEarly));
     t.wait(DAY - 5);
     assert_eq!(t.run(id), Err(V::TooEarly));
@@ -331,6 +336,8 @@ fn a_new_payee_waits_a_day_and_is_known_then() {
     t.run(id).unwrap();
     // It counted, although it was announced.
     assert_eq!(t.c().state().spent.get(0).unwrap().amount, 20);
+    let paid: Vec<Val> = (symbol_short!("Paid"), new).into_val(&t.env);
+    assert_eq!(t.ttl(&paid), 180 * 17_280);
 }
 
 #[test]
@@ -404,13 +411,10 @@ fn nobody_does_more_than_their_role() {
         let args = (who.clone(), vec![&t.env, t.usd.clone()]).into_val(&t.env);
         let r = t.by::<Vec<Bound>>(who, "sweep", args).map(|_| ());
         is(r, role::FREEZER, "sweep");
-        is(t.just(who, "check_in"), role::OWNERS, "check_in");
+        let owners = role::INITIATOR | role::APPROVER | role::ADMIN;
+        is(t.just(who, "check_in"), owners, "check_in");
         let id = t.propose(&t.anna, t.pay(&t.shop, 1)).unwrap();
-        is(
-            t.on(who, "reject", id),
-            role::OWNERS | role::FREEZER,
-            "reject",
-        );
+        is(t.on(who, "reject", id), owners | role::FREEZER, "reject");
     }
     // Nothing works without the authorization.
     let c = t.c();
@@ -483,6 +487,62 @@ fn a_verifier_has_to_have_seen_every_danger() {
     t.run(id).unwrap();
 }
 
+#[test]
+fn one_verifier_has_to_have_seen_all_of_it() {
+    let verifier = |who: &Address| Member {
+        who: who.clone(),
+        roles: role::VERIFIER,
+    };
+    let t = T::new(|t, p| {
+        p.verify = flag::ALL;
+        p.members.push_back(verifier(&t.heirs[0]));
+    });
+    let (vera, gus) = (&t.vera, &t.heirs[0]);
+    let read = |who: &Address, id: u64, flags: u32| {
+        t.by::<()>(who, "attest", (who.clone(), id, flags).into_val(&t.env))
+            .unwrap()
+    };
+    let start = || {
+        let new = Address::generate(&t.env);
+        let id = t.propose(&t.ben, t.pay(&new, 2_000)).unwrap();
+        t.yes(&[&t.cleo, &t.dora], id);
+        t.wait(72 * HOUR);
+        id
+    };
+    let both = flag::NEW_PAYEE | flag::LARGE;
+    // Half and half isn't a whole.
+    let id = start();
+    read(vera, id, flag::NEW_PAYEE);
+    read(gus, id, flag::LARGE);
+    assert_eq!(t.run(id), Err(V::WitnessBlind));
+    // Reading again replaces only what the same verifier said.
+    read(vera, id, both);
+    assert_eq!(t.c().intent(&id).unwrap().readings.len(), 2);
+    assert_eq!(t.c().needs(&id).reason, 0);
+    read(vera, id, 0);
+    assert_eq!(t.run(id), Err(V::WitnessBlind));
+    read(gus, id, both);
+    t.run(id).unwrap();
+    // Whoever comes first or last, one who saw it all is enough.
+    let (first, last) = (start(), start());
+    read(vera, first, both);
+    read(gus, first, 0);
+    t.run(first).unwrap();
+    read(gus, last, 0);
+    read(vera, last, both);
+    assert_eq!(t.c().needs(&last).reason, 0);
+    // Not from somebody who is no verifier any more.
+    let mut p = t.c().policy();
+    let at = p.members.iter().position(|m| m.who == *vera).unwrap();
+    p.members.remove(at as u32);
+    let id = t.propose(&t.ben, What::Policy(p)).unwrap();
+    t.yes(&[&t.cleo, &t.dora], id);
+    read(gus, id, flag::CONTROL);
+    t.wait(72 * HOUR);
+    t.run(id).unwrap();
+    assert_eq!(t.run(last), Err(V::WitnessBlind));
+}
+
 // ---- emergencies ------------------------------------------------------------
 
 #[test]
@@ -503,7 +563,9 @@ fn one_freezer_stops_everything_and_brings_it_home() {
     assert_eq!(t.just(&t.fred, "freeze"), Err(V::TooSoon));
     t.wait(DAY);
     assert_eq!(t.c().needs(&id).reason, 0);
-    t.wait(2 * DAY);
+    t.wait(2 * DAY - 5);
+    assert_eq!(t.just(&t.fred, "freeze"), Err(V::TooSoon));
+    t.wait(5);
     t.just(&t.fred, "freeze").unwrap();
 
     let t = T::new(|_, p| p.haven = None);
@@ -644,7 +706,7 @@ fn unsound_policies_never_come_into_being() {
             p.will.set(0, w)
         }
     };
-    let bad: [Bad; 43] = [
+    let bad: [Bad; 47] = [
         ("nobody starts", &|p| {
             member(0, role::APPROVER)(p);
             member(1, role::APPROVER | role::ADMIN)(p)
@@ -767,6 +829,37 @@ fn unsound_policies_never_come_into_being() {
         ),
         ("no silence", &will(|w| w.silent_days = 0)),
         ("more yes than people", &will(|w| w.confirms = 5)),
+        ("a freezer who is an heir says yes twice", &|p| {
+            let mut w = p.will.get(0).unwrap();
+            let mut h = w.heirs.get(2).unwrap();
+            h.who = t.fred.clone();
+            w.heirs.set(2, h);
+            w.confirms = 4;
+            p.will.set(0, w)
+        }),
+        ("the approver who starts it counts", &|p| {
+            // Two approvals, two approvers, and nobody else to start it.
+            member(0, role::VERIFIER)(p)
+        }),
+        (
+            "a stage that adds nothing",
+            &will(|w| {
+                let e = w.stages.env().clone();
+                let s = |after_days, bps| Stage { after_days, bps };
+                w.stages = vec![&e, s(0, 2_500), s(9, 2_500), s(365, 10_000)]
+            }),
+        ),
+        (
+            "an heir of nothing",
+            &will(|w| {
+                let mut h = w.heirs.get(0).unwrap();
+                h.bps = 0;
+                w.heirs.set(0, h);
+                let mut h = w.heirs.get(1).unwrap();
+                h.bps = 8_333;
+                w.heirs.set(1, h)
+            }),
+        ),
     ];
     let good = t.c().policy();
     for (name, f) in bad {
@@ -775,6 +868,10 @@ fn unsound_policies_never_come_into_being() {
         let r = t.propose(&t.ben, What::Policy(p));
         assert_eq!(r, Err(V::InvalidPolicy), "{name}");
     }
+    // Three heirs and a freezer are four people.
+    let mut p = good.clone();
+    will(|w| w.confirms = 4)(&mut p);
+    t.propose(&t.ben, What::Policy(p)).unwrap();
     // The clock never changes.
     let mut p = good;
     p.day_secs = 100;
@@ -970,16 +1067,73 @@ fn rights_and_strangers_need_admins() {
     let (_, admins, flags) = needs(t.swap(1_001, 1_001));
     assert_eq!((admins, flags), (true, flag::CALLS));
     assert!(!needs(t.swap(1_000, 1_000)).1);
-    // A token without levels leaves.
+    // A token without levels leaves. That none of it may leave is fine.
+    for (min_change, admins) in [(-1, true), (0, false)] {
+        let mut p = t.swap(1, 1);
+        let asset = t.eur.clone();
+        p.bounds.set(1, Bound { asset, min_change });
+        assert_eq!(needs(p).1, admins);
+    }
+    // The money goes to somebody else than the market.
+    let to = |who: &Address| {
+        let mut p = t.swap(1, 1);
+        let mut call = p.calls.get(0).unwrap();
+        let mut pay = call.grants.get(0).unwrap();
+        pay.args.set(1, who.into_val(e));
+        call.grants.set(0, pay);
+        p.calls.set(0, call);
+        needs(p).1
+    };
+    assert!(!to(&t.shop));
+    assert!(to(&Address::generate(e)));
+    // Rights that outlast the plan, given directly or on the way.
+    for f in ["approve", "set_admin", "increase_allowance"] {
+        for nested in [false, true] {
+            let mut p = t.swap(1, 1);
+            let give = Grant {
+                contract: t.usd.clone(),
+                func: Symbol::new(e, f),
+                args: vec![e],
+                grants: vec![e],
+            };
+            if nested {
+                let mut call = p.calls.get(0).unwrap();
+                call.grants.push_back(give);
+                p.calls.set(0, call);
+            } else {
+                p.calls.push_back(give);
+            }
+            assert!(needs(p).1, "{f}");
+        }
+    }
+}
+
+#[test]
+fn eight_calls_and_eight_bounds_fit() {
+    let t = T::plain();
     let mut p = t.swap(1, 1);
-    p.bounds.set(
-        1,
-        Bound {
-            asset: t.eur.clone(),
-            min_change: -1,
-        },
-    );
-    assert!(needs(p).1);
+    let call = p.calls.get(0).unwrap();
+    (0..7).for_each(|_| p.calls.push_back(call.clone()));
+    let bound = |asset: &Address, min_change| Bound {
+        asset: asset.clone(),
+        min_change,
+    };
+    p.bounds = vec![&t.env, bound(&t.usd, -8), bound(&t.eur, 8)];
+    for _ in 0..6 {
+        let other = t
+            .env
+            .register_stellar_asset_contract_v2(Address::generate(&t.env));
+        p.bounds.push_back(bound(&other.address(), 0));
+    }
+    let id = t.propose(&t.anna, What::Run(p.clone())).unwrap();
+    t.yes(&[&t.ben], id);
+    // Whether so much fits into one transaction is up to the network.
+    t.env.cost_estimate().budget().reset_unlimited();
+    t.run(id).unwrap();
+    assert_eq!(t.usd_of(&t.at), FUNDS - 8);
+    p.bounds.push_back(bound(&Address::generate(&t.env), 0));
+    let r = t.propose(&t.anna, What::Run(p));
+    assert_eq!(r, Err(V::InvalidPlan));
 }
 
 #[test]
@@ -1021,6 +1175,36 @@ fn a_vault_deals_with_real_assets_only() {
     let id = with(&t.eur).unwrap();
     let n = t.c().needs(&id);
     assert_eq!((n.admins, n.flags), (true, flag::ASSET));
+    // Among verified assets a trade is everyday business.
+    let real = |code| vouch(code);
+    let mut p = t.c().policy();
+    let mut tier = p.tiers.get(0).unwrap();
+    let (gold, usdc) = (real("GOLD"), real("USDC"));
+    tier.token = usdc.clone();
+    p.tiers = vec![e, tier];
+    t.set(&p);
+    let trade = |sell: &Address, buy: &Address| {
+        let mut p = t.swap(1, 1);
+        let mut call = p.calls.get(0).unwrap();
+        let mut pay = call.grants.get(0).unwrap();
+        pay.contract = sell.clone();
+        call.grants.set(0, pay);
+        p.calls.set(0, call);
+        let bound = |asset: &Address, min_change| Bound {
+            asset: asset.clone(),
+            min_change,
+        };
+        p.bounds = vec![e, bound(sell, -1), bound(buy, 1)];
+        let id = t.propose(&t.anna, What::Run(p)).unwrap();
+        let n = t.c().needs(&id);
+        (n.admins, n.flags)
+    };
+    assert_eq!(trade(&usdc, &gold), (false, 0));
+    assert_eq!(trade(&usdc, &t.eur), (true, flag::ASSET));
+    // Without that rule an unknown asset is named, and the levels decide.
+    p.verified_only = false;
+    t.set(&p);
+    assert_eq!(trade(&usdc, &t.eur), (false, flag::ASSET));
 }
 
 // ---- heirs ------------------------------------------------------------------
@@ -1123,7 +1307,14 @@ fn a_freezer_or_a_verifier_is_no_sign_of_life() {
     t.wait(DAY);
     t.read(id, 0).unwrap();
     t.just(&t.fred, "freeze").unwrap();
-    assert_eq!(t.c().last_seen(), t.env.ledger().timestamp() - DAY);
+    let before = t.env.ledger().timestamp() - DAY;
+    assert_eq!(t.c().last_seen(), before);
+    t.on(&t.fred, "reject", id).unwrap();
+    assert_eq!(t.c().last_seen(), before);
+    let id = t.propose(&t.anna, t.pay(&t.shop, 1)).unwrap();
+    t.wait(DAY);
+    t.on(&t.cleo, "reject", id).unwrap();
+    assert_eq!(t.c().last_seen(), t.env.ledger().timestamp());
 }
 
 /// Stands for a guard with an everyday account.
@@ -1164,6 +1355,11 @@ fn using_the_everyday_account_is_a_sign_of_life() {
     t.wait(50 * DAY);
     assert_eq!(t.just(&t.heirs[0], "estate_open"), Err(V::StillAlive));
     t.wait(50 * DAY);
+    t.open();
+    watch.saw(&now());
+    t.wait(30 * DAY);
+    assert_eq!(t.settle(), Err(V::StillAlive));
+    t.wait(70 * DAY);
     t.open();
     t.wait(20 * DAY);
     // A coffee with the phone during the last call.
@@ -1241,10 +1437,29 @@ fn intents_stay_readable_for_auditors() {
     assert_eq!(i.approvals, vec![&t.env, t.ben.clone()]);
     assert!(i.closed > 0 && i.note == t.hash(0));
     let key: Vec<Val> = (Symbol::new(&t.env, "Intent"), id).into_val(&t.env);
-    let ttl = t
-        .env
-        .as_contract(&t.at, || t.env.storage().persistent().get_ttl(&key));
-    assert_eq!(ttl, 180 * 17_280);
+    assert_eq!(t.ttl(&key), 180 * 17_280);
+    // The vault itself lives as long as somebody uses it.
+    let own = || {
+        t.env.as_contract(&t.at, || {
+            soroban_sdk::testutils::storage::Instance::get_ttl(&t.env.storage().instance())
+        })
+    };
+    assert_eq!(own(), 180 * 17_280);
+    t.wait(130 * DAY);
+    t.just(&t.ben, "check_in").unwrap();
+    assert_eq!(own(), 180 * 17_280);
+}
+
+#[test]
+fn a_slow_policy_leaves_its_intents_open_longer() {
+    let t = T::new(|_, p| p.admin_hours = 720);
+    let id = t.propose(&t.ben, t.pay(&t.shop, 5_000)).unwrap();
+    t.yes(&[&t.cleo, &t.dora], id);
+    t.wait(37 * DAY - 5);
+    t.run(id).unwrap();
+    let id = t.propose(&t.ben, t.pay(&t.shop, 1_001)).unwrap();
+    t.wait(37 * DAY);
+    assert_eq!(t.on(&t.cleo, "approve", id), Err(V::Expired));
 }
 
 #[derive(Clone, Debug)]

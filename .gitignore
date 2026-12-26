@@ -11,3 +11,6 @@ test_snapshots/
 .quanta/
 test-results/
 playwright-report/
+
+# Keys of the demo passport's attesters
+.attesters.json
