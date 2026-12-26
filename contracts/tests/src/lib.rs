@@ -23,6 +23,7 @@ use std::cell::Cell;
 
 pub use quanta_account::shared;
 
+pub mod guarded;
 pub mod v2;
 
 pub const NETWORK: [u8; 32] = [7; 32];
@@ -195,6 +196,13 @@ impl By<'_> {
 
 // ---- world ------------------------------------------------------------------
 
+/// Without the snapshot files that the SDK writes by default.
+pub fn env() -> Env {
+    Env::new_with_config(EnvTestConfig {
+        capture_snapshot_at_drop: false,
+    })
+}
+
 pub struct World {
     pub env: Env,
     pub token: Address,
@@ -226,9 +234,7 @@ impl World {
     }
 
     fn build(code: Option<(std::vec::Vec<u8>, std::vec::Vec<u8>)>) -> Self {
-        let env = Env::new_with_config(EnvTestConfig {
-            capture_snapshot_at_drop: false,
-        });
+        let env = env();
         env.ledger().with_mut(|l| {
             l.sequence_number = START;
             l.network_id = NETWORK;

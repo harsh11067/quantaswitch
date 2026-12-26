@@ -40,7 +40,7 @@ jobs:
       - run: npm test
       - run: npm run verify:nums
       - name: Interop vectors are up to date
-        run: npx tsx scripts/gen-vectors.ts && npx tsx scripts/gen-witness-vectors.ts && git diff --exit-code vectors
+        run: npx tsx scripts/gen-vectors.ts && npx tsx scripts/gen-witness-vectors.ts && npx tsx scripts/gen-kernel-vectors.ts && git diff --exit-code vectors
       - name: Generated docs match proof.json
         run: npm run docs:render && git diff --exit-code README.md docs/PROOF.md docs/BENCHMARKS.md docs/v3/REPLAY-LAB.md
   app:
