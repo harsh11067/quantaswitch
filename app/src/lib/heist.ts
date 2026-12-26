@@ -88,6 +88,13 @@ class PageStore implements Store {
   boats = () => [];
   addBoat() {}
   markDelivered() {}
+  guarded = () => [];
+  addGuarded() {}
+  shared = () => [];
+  addShared() {}
+  know() {}
+  knows = () => true;
+  history = () => [];
 }
 
 const random = () => crypto.getRandomValues(new Uint8Array(32));

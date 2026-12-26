@@ -4,6 +4,7 @@ import type { Alert, AlertSink, Chain, Store } from "./types.ts";
 export * from "./boats.ts";
 export * from "./sentinel.ts";
 export * from "./types.ts";
+export * from "./warden.ts";
 
 export interface Options {
   /** Extend an account's TTL when fewer ledgers than this remain. */
@@ -22,6 +23,8 @@ export interface Options {
   sentinel?: { reconcile(): Promise<void> };
   /** Looks after ordinary accounts in the Lifeboat. */
   lookout?: { reconcile(): Promise<void> };
+  /** Looks after guarded accounts and shared vaults. */
+  warden?: { reconcile(): Promise<void> };
 }
 export const DEFAULTS: Options = {
   ttlThreshold: 20 * 17_280,
@@ -55,7 +58,7 @@ export class Watchtower {
     // One that fails must not keep the others from saving somebody. Ordinary
     // accounts come first: nothing else slows down who forges their key.
     const failed: unknown[] = [];
-    for (const watch of [this.#o.lookout, this, this.#o.sentinel]) await watch?.reconcile().catch((e: unknown) => failed.push(e));
+    for (const watch of [this.#o.lookout, this, this.#o.sentinel, this.#o.warden]) await watch?.reconcile().catch((e: unknown) => failed.push(e));
     await this.#deliver();
     if (failed.length > 0) throw failed.length === 1 ? failed[0] : new AggregateError(failed, "several checks failed");
   }
@@ -82,6 +85,8 @@ export class Watchtower {
         else if (e.kind === "vault_created") this.#store.addVault(e.account);
         else {
           if (e.kind === "boarded") this.#store.addBoat(e.account);
+          if (e.kind === "guard.guarded") this.#store.addGuarded(e.account);
+          if (e.kind.startsWith("vault.")) this.#store.addShared(e.account);
           this.#store.audit(e);
         }
       }

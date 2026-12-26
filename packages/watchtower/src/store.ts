@@ -1,5 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
-import type { Alert, ChainEvent, Store } from "./types.ts";
+import { scValToNative, xdr } from "@stellar/stellar-sdk";
+import type { Alert, ChainEvent, Deed, Store } from "./types.ts";
 
 export class SqliteStore implements Store {
   readonly #db: DatabaseSync;
@@ -11,6 +12,9 @@ export class SqliteStore implements Store {
       CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY);
       CREATE TABLE IF NOT EXISTS vaults (id TEXT PRIMARY KEY);
       CREATE TABLE IF NOT EXISTS boats (id TEXT PRIMARY KEY);
+      CREATE TABLE IF NOT EXISTS guarded (id TEXT PRIMARY KEY);
+      CREATE TABLE IF NOT EXISTS shared (id TEXT PRIMARY KEY);
+      CREATE TABLE IF NOT EXISTS known (id TEXT PRIMARY KEY);
       CREATE TABLE IF NOT EXISTS audit (
         account TEXT NOT NULL, kind TEXT NOT NULL, tx TEXT NOT NULL, ledger INTEGER, data TEXT NOT NULL DEFAULT '',
         at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE (tx, account, kind, data));
@@ -42,6 +46,30 @@ export class SqliteStore implements Store {
   }
   addBoat(owner: string) {
     this.#db.prepare("INSERT OR IGNORE INTO boats VALUES (?)").run(owner);
+  }
+  guarded() {
+    return (this.#db.prepare("SELECT id FROM guarded").all() as { id: string }[]).map((r) => r.id);
+  }
+  addGuarded(id: string) {
+    this.#db.prepare("INSERT OR IGNORE INTO guarded VALUES (?)").run(id);
+  }
+  shared() {
+    return (this.#db.prepare("SELECT id FROM shared").all() as { id: string }[]).map((r) => r.id);
+  }
+  addShared(id: string) {
+    this.#db.prepare("INSERT OR IGNORE INTO shared VALUES (?)").run(id);
+  }
+  know(id: string) {
+    this.#db.prepare("INSERT OR IGNORE INTO known VALUES (?)").run(id);
+  }
+  knows(id: string) {
+    return this.#db.prepare("SELECT 1 FROM known WHERE id = ?").get(id) !== undefined;
+  }
+  history(account: string, since: number): Deed[] {
+    const rows = this.#db
+      .prepare("SELECT kind, ledger, data FROM audit WHERE account = ? AND ledger >= ? AND (kind LIKE 'guard.%' OR kind LIKE 'vault.%') ORDER BY ledger, rowid")
+      .all(account, since) as { kind: string; ledger: number; data: string }[];
+    return rows.map((r) => ({ kind: r.kind, ledger: r.ledger, data: scValToNative(xdr.ScVal.fromXdr(r.data, "base64")) as unknown, raw: r.data }));
   }
   audit(e: ChainEvent) {
     const data = "data" in e ? (e.data ?? "") : "";

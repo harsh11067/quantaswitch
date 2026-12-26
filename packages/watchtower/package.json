@@ -6,9 +6,12 @@
   "license": "Apache-2.0",
   "exports": {
     ".": "./src/index.ts",
-    "./vaults": "./src/vaults.ts"
+    "./vaults": "./src/vaults.ts",
+    "./wards": "./src/wards.ts"
   },
   "dependencies": {
+    "@noble/hashes": "2.5.1",
+    "@quantaswitch/guard": "0.1.0",
     "@quantaswitch/sdk": "0.1.0",
     "@stellar/stellar-sdk": "17.5.0"
   }

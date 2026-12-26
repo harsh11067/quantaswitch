@@ -44,6 +44,7 @@
     "agent": "tsx packages/agent/src/main.ts",
     "lab": "tsx scripts/lab.ts",
     "drill:sentinel": "tsx scripts/drill-sentinel.ts",
+    "drill:warden": "tsx scripts/drill-warden.ts",
     "drill:backup": "tsx scripts/drill-backup.ts",
     "sponsor": "tsx --env-file-if-exists=.env packages/sponsor/src/main.ts",
     "watchtower": "tsx --env-file-if-exists=.env packages/watchtower/src/main.ts",

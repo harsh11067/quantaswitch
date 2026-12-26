@@ -440,6 +440,9 @@ fn stricter_works_at_once_and_looser_waits() {
     ] {
         no!(g, set(&g, &with(f)), Settings);
     }
+    // Neither of them waits when it gets stricter, whatever the other one says.
+    set(&g, &with(&|p| p.trip_percent = 80)).unwrap();
+    set(&g, &with(&|p| p.trip_count = 8)).unwrap();
     let back = with(&|p| p.budgets = vec![env, cap(100)]);
     let call = g.call_of(
         &g.guard,
@@ -1214,14 +1217,20 @@ fn deals_with_fake_assets_are_refused() {
     // Hidden in lists and maps, as a value or as a name. Deeper than that the
     // guard doesn't look, and doesn't say yes either.
     let (found, lost) = (G::FakeAsset as u32, G::UnknownAsset as u32);
-    let deeper = |v: Val| -> Val { vec![env, v].into_val(env) };
+    let wraps: [&dyn Fn(Val) -> Val; 3] = [
+        &|v| vec![env, v].into_val(env),
+        &|v| Map::from_array(env, [(1u32, v)]).into_val(env),
+        &|v| Map::from_array(env, [(v, 1u32)]).into_val(env),
+    ];
     let list: Val = vec![env, fake.clone()].into_val(env);
     let value: Val = Map::from_array(env, [(1u32, fake.clone())]).into_val(env);
     let name: Val = Map::from_array(env, [(fake.clone(), 1u32)]).into_val(env);
     for hidden in [list, value, name] {
         assert_eq!(see(hidden), found);
-        assert_eq!(see(deeper(deeper(hidden))), found);
-        assert_eq!(see(deeper(deeper(deeper(hidden)))), lost);
+        for deeper in wraps {
+            assert_eq!(see(deeper(deeper(hidden))), found);
+            assert_eq!(see(deeper(deeper(deeper(hidden)))), lost);
+        }
     }
 }
 

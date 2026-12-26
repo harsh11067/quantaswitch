@@ -6,6 +6,16 @@ export type ChainEvent =
   | { kind: "account_created" | "vault_created" | "boarded"; account: string; tx: string; ledger: number }
   | { kind: string; account: string; tx: string; ledger?: number; data?: string };
 
+/** An event of a guard or a shared vault, decoded. */
+export interface Deed {
+  /** With its contract in front, as in `guard.spent`. */
+  kind: string;
+  ledger: number;
+  data: unknown;
+  /** Base64, for what must be read exactly. */
+  raw: string;
+}
+
 export interface Chain {
   health(): Promise<{ oldestLedger: number; latestLedger: number }>;
   /** Events from a ledger or a cursor. `scannedTo` is the last ledger covered. */
@@ -23,7 +33,8 @@ export interface Alert {
   /** Stable identity, so an ongoing condition alerts once. */
   key: string;
   account?: string;
-  severity: "warning" | "critical";
+  /** `info` asks for nothing. */
+  severity: "info" | "warning" | "critical";
   text: string;
 }
 export type AlertSink = (a: Alert) => Promise<void>;
@@ -39,6 +50,17 @@ export interface Store {
   /** Ordinary accounts that boarded the Lifeboat. */
   boats(): string[];
   addBoat(owner: string): void;
+  /** OpenZeppelin accounts behind the guard. */
+  guarded(): string[];
+  addGuarded(id: string): void;
+  /** Vaults that several people share. */
+  shared(): string[];
+  addShared(id: string): void;
+  /** Accounts that have once asked to be watched. */
+  know(id: string): void;
+  knows(id: string): boolean;
+  /** What guards and shared vaults have said about an account since a ledger, oldest first. */
+  history(account: string, since: number): Deed[];
   audit(e: ChainEvent): void;
   queueAlert(a: Alert): void;
   pendingAlerts(): Alert[];
