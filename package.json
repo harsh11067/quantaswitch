@@ -40,6 +40,8 @@
     "deploy:v4": "tsx scripts/deploy-v4.ts",
     "demo:v4": "tsx scripts/demo-v4.ts",
     "lookalikes": "tsx scripts/count-lookalikes.ts",
+    "check:policies": "tsx scripts/check-policies.ts",
+    "agent": "tsx packages/agent/src/main.ts",
     "lab": "tsx scripts/lab.ts",
     "drill:sentinel": "tsx scripts/drill-sentinel.ts",
     "drill:backup": "tsx scripts/drill-backup.ts",

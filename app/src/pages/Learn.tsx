@@ -6,7 +6,7 @@ const cpu = (id: string) => {
   const r = proof.rows.find((x) => x.id === id);
   return r && "cpu" in r && r.cpu ? `${(r.cpu / 1e6).toFixed(1)} million` : "";
 };
-const PARTS = [["breaks", "What breaks"], ["race", "The race"], ["phases-table", "The phases"], ["keys", "Three keys"], ["cost", "What it costs"], ["limits-list", "The limits"], ["words", "Words"]] as const;
+const PARTS = [["account", "The account decides"], ["breaks", "What breaks"], ["race", "The race"], ["phases-table", "The phases"], ["keys", "Three keys"], ["cost", "What it costs"], ["limits-list", "The limits"], ["words", "Words"]] as const;
 
 export default function Learn({ look, ready }: PageProps) {
   const go = (id: string) => (e: React.MouseEvent) => {
@@ -18,11 +18,23 @@ export default function Learn({ look, ready }: PageProps) {
   return (
     <Page
       title="Why any of this" look={look} ready={ready} view={["race", 0.35]}
-      lead="What a quantum computer would do to a Stellar account, how this project answers it, and where the answer stops."
+      lead="Why a signature shouldn't be enough, what a quantum computer would do to a Stellar account, and where our answers stop."
     >
       <nav className="tabs" aria-label="On this page">
         {PARTS.map(([id, name]) => <a key={id} href={`#/learn/${id}`} className="tab" onClick={go(id)}>{name}</a>)}
       </nav>
+
+      <section className="panel wide" id="account" tabIndex={-1}>
+        <h2>The account decides, not the signature</h2>
+        <p>A wallet asks one question: is this signature valid? A thief with the key can answer it, and so can an owner who was shown the wrong thing on the screen. <a href="#/lab">Many large thefts</a> looked like that, with valid signatures.</p>
+        <p>Stellar's smart accounts can ask more before anything happens. The guard reads what a request would do, and gives one of three answers.</p>
+        <dl className="stages">
+          <dt>Now</dt><dd>Somebody you have paid before, within the day's budget. The haven, always.</dd>
+          <dt>Later</dt><dd>Somebody new, a large sum, new keys, new code. It is announced in public first, and a guardian can stop it.</dd>
+          <dt>Never</dt><dd>An asset that pretends to be another one. A call that nobody can read. A permission to take money for longer than a week.</dd>
+        </dl>
+        <p>The rules sit in the account. A stolen laptop, a changed website or a bribed employee can't skip them, because none of them is asked.</p>
+      </section>
 
       <section className="panel wide" id="breaks" tabIndex={-1}>
         <h2>What breaks, and what doesn't</h2>
@@ -86,6 +98,8 @@ export default function Learn({ look, ready }: PageProps) {
       <section className="panel wide" id="limits-list" tabIndex={-1}>
         <h2>Where it stops</h2>
         <ul className="steps">
+          <li>With every owner key, a thief can still pay the people you already pay, up to the day's budget. After a public day they can pay anybody, if no guardian looks.</li>
+          <li>The guard protects an account that has it. It can't bring back what is already gone.</li>
           <li>It protects your account's own signature. The transaction around it, the fee payer and Stellar's consensus still use Ed25519.</li>
           <li>A canary shows a break that happened in public. An attacker who keeps quiet may never trip it.</li>
           <li>An armed account can lose its daily allowance to a forger before the lockdown. The account page shows that number.</li>
@@ -97,6 +111,10 @@ export default function Learn({ look, ready }: PageProps) {
       <section className="panel wide" id="words" tabIndex={-1}>
         <h2>Words</h2>
         <dl className="stages wide">
+          <dt>Guard</dt><dd>The contract that an account asks before a signature counts.</dd>
+          <dt>Haven</dt><dd>One address, chosen in quiet times, that can be paid even in a freeze.</dd>
+          <dt>Second reader</dt><dd>Another device with other software. It signs what it has seen in a request, so that one hacked screen isn't enough.</dd>
+          <dt>Mandate</dt><dd>What an agent's key is for: how much, to whom, until when.</dd>
           <dt>Q-Day</dt><dd>The day someone can break Ed25519 in practice.</dd>
           <dt>Arm</dt><dd>To put the hash of your post-quantum key on the ledger, together with proof that you hold it.</dd>
           <dt>Canary</dt><dd>A contract with a bounty that only a broken curve can open.</dd>

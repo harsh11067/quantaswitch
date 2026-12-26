@@ -7,6 +7,7 @@ export * from "./modules.ts";
 export * from "./outcome.ts";
 export * from "./passport.ts";
 export * from "./score.ts";
+export * from "./sound.ts";
 export * from "./specs.ts";
 export * from "./stage.ts";
 export * from "./standards.ts";

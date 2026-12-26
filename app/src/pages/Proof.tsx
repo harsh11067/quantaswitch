@@ -6,7 +6,7 @@ import { Choice, Page, type PageProps } from "./Page.tsx";
 
 type Row = { id: string; name: string; expect: string; error?: string; cpu?: number; tx?: string };
 /** v2's `rejected` rows have no transaction: no validator would even take them. */
-const ROWS: Row[] = [...proof.rows, ...proof.v2.rows];
+const ROWS: Row[] = [...proof.v4.rows, ...proof.rows, ...proof.v2.rows];
 const SENT = ROWS.filter((r): r is Row & { tx: string } => r.tx !== undefined);
 const FILTERS = [["all", "Everything"], ["fail", "Attacks"], ["ok", "Accepted"]] as const;
 type Check = "same" | "different" | "gone" | "unknown";
@@ -43,11 +43,11 @@ export default function Proof({ look, ready }: PageProps) {
       }));
     setRunning(false);
   };
-  const date = new Date(proof.v2.generated_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const date = new Date(proof.v4.generated_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   return (
     <Page
       title="Check it yourself" look={look} ready={ready} view={["end", 0.2]}
-      lead={`${rows.length} transactions on Stellar testnet, sent by two scripts, the last on ${date}. ${refused} of them are attacks that had to fail, and the contracts refused each one on chain.`}
+      lead={`${rows.length} transactions on Stellar testnet, sent by three scripts, the last on ${date}. ${refused} of them are attacks that had to fail, and the contracts refused each one on chain.`}
     >
       <section className="panel wide" aria-label="Transactions">
         <div className="row">
@@ -83,13 +83,15 @@ export default function Proof({ look, ready }: PageProps) {
         <section className="panel">
           <h2>Run it again</h2>
           <p>The scripts make fresh keys each time and need no secrets. The last command checks every claim here against testnet, the code of each contract included.</p>
-          <pre className="code">npm run demo{"\n"}npm run demo:v2{"\n"}npm run verify</pre>
-          <p className="small">Rows that say SIMULATION use a canary whose key is public on purpose. Nobody has broken Ed25519. From row 40 on, a day lasts seconds, so that the waiting times pass.</p>
+          <pre className="code">npm run demo:v4{"\n"}npm run demo{"\n"}npm run demo:v2{"\n"}npm run verify</pre>
+          <p className="small">Rows that say SIMULATION use a canary whose key is public on purpose. Nobody has broken Ed25519. In the rows with a letter, and from row 40 on, a day lasts seconds, so that the waiting times pass.</p>
         </section>
         <section className="panel">
           <h2>Contracts</h2>
           <dl className="facts">
             {([
+              ["Guard", d.v4.guard], ["Asset passport", d.v4.passport], ["Module registry", d.v4.modules], ["Second reader", d.v4.witness],
+              ["Guarded OpenZeppelin account", proof.v4.contracts.example_oz_account], ["Family vault", proof.v4.contracts.example_legacy_vault],
               ["Account factory", d.factory], ["Ed25519 canary", d.canary_ed25519], ["P-256 canary", d.canary_p256],
               ["ML-DSA verifier", d.mldsa_verifier], ["Canary policy", d.canary_policy],
               ["Account factory, v2", d.v2.factory], ["Incident registry", d.v2.incidents], ["Example vault", proof.v2.contracts.example_vault],

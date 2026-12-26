@@ -19,24 +19,39 @@ export function Story({ scene, phase, setPhase, step, setStep, goTo }: Props) {
       <section id="top" data-ch="hero" className="ch" style={{ minHeight: "100vh" }}>
         <div className="qs-copy copy hero">
           <h1>
-            <span><span className="r1">Commit today.</span></span>
-            <span><span className="r2">Switch at <em>Q-Day.</em></span></span>
+            <span><span className="r1">The account</span></span>
+            <span><span className="r2">is the <em>firewall.</em></span></span>
           </h1>
           <p className="lead r3">
-            QuantaSwitch ties your Stellar account to a post-quantum key now. When Ed25519 is publicly broken, an on-chain canary trips and your old key stops working.
+            A stolen key, a signature given blindly, a curve that breaks one day. The wallet signs, and the money is gone. QuantaSwitch lets your Stellar account decide what a signature may do.
           </p>
           <div className="row r3" style={{ gap: "14px 30px" }}>
-            <a href="#/account" className="btn solid big">Arm my account</a>
-            <a href="#phases" onClick={goTo("phases")} className="link">See the switch</a>
+            <a href="#/firewall" className="btn solid big">Try to rob one</a>
+            <a href="#firewall" onClick={goTo("firewall")} className="link">See how it holds</a>
           </div>
         </div>
         <Features goTo={goTo} />
       </section>
 
+      <section id="firewall" data-ch="race" className="ch" style={{ minHeight: "180vh" }}>
+        <div className="qs-copy copy">
+          <h2>Suppose the thief has every key</h2>
+          <p>People you have paid before get their money at once, up to a daily budget. Whatever else the thief signs has to wait a day in public, and any guardian of yours can stop it.</p>
+          <dl className="stages">
+            <dt>A new payee</dt><dd>Waits a day where everybody can see it.</dd>
+            <dt>A blind signature</dt><dd>Refused, until a second program has read the same request.</dd>
+            <dt>A fake USDC</dt><dd>Never touched, even if you sign.</dd>
+            <dt>New keys, new code</dt><dd>Two days in public, and only programs that an auditor knows.</dd>
+          </dl>
+          <p>It works on OpenZeppelin's smart accounts without changing their code. What a thief can still do is pay the people you already pay, within the day's budget.</p>
+          <div className="row"><a href="#/firewall" className="btn solid">Play the thief</a><a href="#/treasury" className="link">Share an account with others</a></div>
+        </div>
+      </section>
+
       <section id="address" data-ch="address" className="ch" style={{ minHeight: "170vh" }}>
         <div className="qs-copy copy">
           <h2>Your address is your public key</h2>
-          <p>On Stellar, a G address is the Ed25519 public key itself, written in base32. It has been public since the account was created. Paste yours and read it.</p>
+          <p>One day nobody has to steal a key any more. On Stellar, a G address is the Ed25519 public key itself, written in base32. It has been public since the account was created. Paste yours and read it.</p>
           <Address onRead={(hex) => scene.current?.glyphs(hex, true)} />
         </div>
       </section>
@@ -45,7 +60,7 @@ export function Story({ scene, phase, setPhase, step, setStep, goTo }: Props) {
         <div className="qs-copy copy">
           <h2>After Q-Day, the attacker migrates first</h2>
           <p>Once Ed25519 breaks, anyone can forge the signature that approves your migration, and install their own key instead of yours.</p>
-          <p>So QuantaSwitch splits the move in two. Commit the hash of a post-quantum key today, while your signature still proves it is you. Activate it later, when the day comes.</p>
+          <p>So QuantaSwitch splits the move in two. Commit today, switch at Q-Day. You store the hash of a post-quantum key today, while your signature still proves it is you, and activate it when the day comes.</p>
         </div>
       </section>
 
@@ -127,10 +142,11 @@ export function Story({ scene, phase, setPhase, step, setStep, goTo }: Props) {
         <div className="qs-copy copy end">
           <h2>Start before the gun</h2>
           <p>
-            QuantaSwitch protects your account's own signature. Stellar's transaction envelopes, fee payers and consensus still use Ed25519, and a silent attacker may never trip the canary. That is why the sunset date, the panic switch and the full post-quantum phase work without it.
+            QuantaSwitch protects your own account. Stellar's transaction envelopes, fee payers and consensus still use Ed25519, and a silent attacker may never trip the canary. That is why the sunset date, the panic switch and the full post-quantum phase work without it.
           </p>
           <div className="row" style={{ gap: "14px 26px" }}>
-            <a href="#/account" className="btn solid big">Arm my account</a>
+            <a href="#/firewall" className="btn solid big">Try to rob one</a>
+            <a href="#/account" className="link">Arm my account</a>
             <a href="#/proof" className="link">See the proof on testnet</a>
             <a href="#/learn" className="link">Read how it works</a>
           </div>
@@ -246,17 +262,17 @@ const ICONS = {
   radar: ["M4 16a12 12 0 1 0 24 0a12 12 0 1 0-24 0", "M9.5 16a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0", "M14.5 16a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0", "M16 2v5M16 25v5M2 16h5M25 16h5"],
 };
 const FEATURES: [string, keyof typeof ICONS, string, string][] = [
-  ["canary", "shield", "Quantum Canary", "On-chain tripwire that trips when Ed25519 breaks"],
-  ["phases", "layers", "Armed Mode", "Pre-commit now, switch when the day comes"],
-  ["limits", "cells", "Algorithm Diversity", "ML-DSA, plus hash-based break-glass recovery"],
-  ["limits", "bolt", "Bounded Sessions", "Short-lived, capped keys with a clear loss limit"],
-  ["address", "radar", "Exposure Radar", "See what your address already gives away"],
+  ["/firewall", "shield", "Firewall", "A stolen key can't pay a stranger today"],
+  ["/agents", "bolt", "Agents", "A key with one purpose, for software that can be fooled"],
+  ["/treasury", "layers", "Treasury", "Money that no single person can move"],
+  ["/assets", "cells", "Asset Passport", "Which USDC is the real one"],
+  ["canary", "radar", "Quantum Canary", "Trips when Ed25519 breaks, and locks the old key out"],
 ];
 function Features({ goTo }: Pick<Props, "goTo">) {
   return (
     <div className="feat r3">
       {FEATURES.map(([id, icon, name, text]) => (
-        <a key={name} href={`#${id}`} onClick={goTo(id)}>
+        <a key={name} href={`#${id}`} onClick={id.startsWith("/") ? undefined : goTo(id)}>
           <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#c4b2ff" strokeWidth="1.4" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
             {ICONS[icon].map((path) => <path key={path} d={path} />)}
           </svg>

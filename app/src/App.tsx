@@ -6,19 +6,32 @@ import { SAMPLE } from "./story/strkey.ts";
 // Everything that needs the Stellar SDK loads on demand.
 const Console = lazy(() => import("./console/Console.tsx"));
 const PAGES = {
-  radar: ["Radar", lazy(() => import("./pages/Radar.tsx"))],
-  canary: ["Canary", lazy(() => import("./pages/Canary.tsx"))],
-  rescue: ["Rescue", lazy(() => import("./pages/Rescue.tsx"))],
-  lifeboat: ["Lifeboat", lazy(() => import("./pages/Lifeboat.tsx"))],
+  firewall: ["Firewall", lazy(() => import("./pages/Firewall.tsx"))],
+  agents: ["Agents", lazy(() => import("./pages/Agents.tsx"))],
+  treasury: ["Treasury", lazy(() => import("./pages/Treasury.tsx"))],
+  family: ["Family", lazy(() => import("./pages/Family.tsx"))],
+  assets: ["Assets", lazy(() => import("./pages/Assets.tsx"))],
   lab: ["Lab", lazy(() => import("./pages/Lab.tsx"))],
   shield: ["Shield", lazy(() => import("./pages/Shield.tsx"))],
-  releases: ["Releases", lazy(() => import("./pages/Releases.tsx"))],
-  recovery: ["Recovery", lazy(() => import("./pages/Recovery.tsx"))],
+  proof: ["Proof", lazy(() => import("./pages/Proof.tsx"))],
   network: ["Network", lazy(() => import("./pages/Network.tsx"))],
+  canary: ["Canary", lazy(() => import("./pages/Canary.tsx"))],
+  radar: ["Radar", lazy(() => import("./pages/Radar.tsx"))],
+  rescue: ["Rescue", lazy(() => import("./pages/Rescue.tsx"))],
+  lifeboat: ["Lifeboat", lazy(() => import("./pages/Lifeboat.tsx"))],
+  recovery: ["Recovery", lazy(() => import("./pages/Recovery.tsx"))],
+  releases: ["Releases", lazy(() => import("./pages/Releases.tsx"))],
   learn: ["Learn", lazy(() => import("./pages/Learn.tsx"))],
   build: ["Build", lazy(() => import("./pages/Build.tsx"))],
-  proof: ["Proof", lazy(() => import("./pages/Proof.tsx"))],
 } as const;
+type PageId = keyof typeof PAGES;
+/** The first five are always in the header. The rest is one click away. */
+const MAIN: PageId[] = ["firewall", "agents", "treasury", "family", "assets"];
+const MORE: [string, [PageId, string][]][] = [
+  ["Watch it hold", [["lab", "Thefts from the news, run again"], ["shield", "What a signature may mean"], ["proof", "Every transaction, to check yourself"], ["network", "What is happening right now"]]],
+  ["The day keys break", [["canary", "Two alarms nobody holds the key to"], ["radar", "What an address gives away"], ["rescue", "When your key is stolen"], ["lifeboat", "For the account you have today"], ["recovery", "When your key is lost"], ["releases", "New code has to ask you"]]],
+  ["For your own work", [["learn", "Why any of this"], ["build", "Add it to your wallet"]]],
+];
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 const TITLE = document.title;
 
@@ -48,11 +61,14 @@ export type Look = (chapter: Chapter, part?: number) => void;
 export function App() {
   const { page, param } = useRoute();
   const [menu, setMenu] = useState(false);
+  const [more, setMore] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const scene = useRef<SceneHandle | null>(null);
   const storyAt = useRef(0);
+  const header = useRef<HTMLElement>(null);
+  const moreButton = useRef<HTMLButtonElement>(null);
   const [phase, setPhase] = useState(0);
   const [step, setStep] = useState(0);
   const [load, setLoad] = useState(0);
@@ -103,18 +119,26 @@ export function App() {
     return () => void (box.scrollTop = storyAt.current);
   }, [page === "story"]);
 
-  const known = Object.hasOwn(PAGES, page) ? PAGES[page as keyof typeof PAGES] : undefined;
+  const known = Object.hasOwn(PAGES, page) ? PAGES[page as PageId] : undefined;
   useEffect(() => {
     setMenu(false);
+    setMore(false);
     const name = known?.[0] ?? (page === "account" ? "My account" : page === "story" ? "" : "Not found");
     document.title = name ? `${name} · QuantaSwitch` : TITLE;
   }, [page]);
   useEffect(() => {
-    if (!menu) return;
-    const close = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
-    addEventListener("keydown", close);
-    return () => removeEventListener("keydown", close);
-  }, [menu]);
+    if (!menu && !more) return;
+    const close = () => (setMenu(false), setMore(false));
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      close();
+      if (more) moreButton.current?.focus();
+    };
+    const away = (e: PointerEvent) => header.current?.contains(e.target as Node) || close();
+    addEventListener("keydown", key);
+    addEventListener("pointerdown", away);
+    return () => (removeEventListener("keydown", key), removeEventListener("pointerdown", away));
+  }, [menu, more]);
   // A link such as /#canary opens the front page at that chapter.
   useEffect(() => {
     const id = /^#([a-z]+)$/.exec(location.hash)?.[1];
@@ -136,6 +160,7 @@ export function App() {
     });
   };
 
+  const link = (id: PageId) => <a key={id} href={`#/${id}`} aria-current={page === id ? "page" : undefined}>{PAGES[id][0]}</a>;
   const story = page === "story";
   const Page = known?.[1] ?? NotFound;
   return (
@@ -155,7 +180,7 @@ export function App() {
           {page === "account" ? <Console look={look} scene={scene} ready={status !== "loading"} /> : <Page key={page} look={look} scene={scene} ready={status !== "loading"} param={param} />}
         </Suspense>
       )}
-      <header className="top">
+      <header className="top" ref={header}>
         <a href="#top" className="brand" onClick={goTo("top")}>
           <svg width="24" height="30" viewBox="0 0 24 30" aria-hidden="true">
             <path d="M12 0 14.6 12.2 24 15 14.6 17.8 12 30 9.4 17.8 0 15 9.4 12.2Z" fill="#d9caff" />
@@ -163,10 +188,20 @@ export function App() {
           QuantaSwitch
         </a>
         <button type="button" className="menu" aria-expanded={menu} aria-controls="nav" onClick={() => setMenu(!menu)}>{menu ? "Close" : "Menu"}</button>
-        <nav id="nav" className={menu ? "nav open" : "nav"} aria-label="Main" onClick={() => setMenu(false)}>
-          {Object.entries(PAGES).map(([id, [name]]) => (
-            <a key={id} href={`#/${id}`} aria-current={page === id ? "page" : undefined}>{name}</a>
-          ))}
+        <nav id="nav" className={menu ? "nav open" : "nav"} aria-label="Main" onClick={() => (setMenu(false), setMore(false))}>
+          {MAIN.map(link)}
+          <button ref={moreButton} type="button" className={more || (known && !MAIN.includes(page as PageId)) ? "more on" : "more"} aria-expanded={more} aria-controls="more" onClick={(e) => { e.stopPropagation(); setMore(!more); }}>
+            {known && !MAIN.includes(page as PageId) ? known[0] : "More"}
+            <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </button>
+          <div id="more" className={more ? "all open" : "all"}>
+            {MORE.map(([title, pages]) => (
+              <div key={title}>
+                <p>{title}</p>
+                {pages.map(([id, what]) => <span key={id} className="entry">{link(id)}<small>{what}</small></span>)}
+              </div>
+            ))}
+          </div>
           <a href="#/account" className="cta" aria-current={page === "account" ? "page" : undefined}>My account</a>
         </nav>
       </header>
