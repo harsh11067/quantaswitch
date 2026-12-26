@@ -1995,6 +1995,7 @@ dependencies = [
  "p256",
  "policy-kernel",
  "proptest",
+ "qs-verify",
  "quanta-account",
  "quanta-account-v2",
  "quanta-factory-v2",

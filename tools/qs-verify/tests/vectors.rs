@@ -131,6 +131,29 @@ fn a_signature_of_somebody_else_is_noticed() {
     assert!(err.contains("not valid"));
 }
 
+/// Hashes are taken of what the encoder writes, so it has to give back exactly
+/// what was there.
+#[test]
+fn what_is_read_can_be_written_again() {
+    let v = vectors();
+    let mut seen = 0;
+    for r in v["requests"].as_array().unwrap() {
+        let e = theirs::parse(&raw(&r["signed"])).unwrap();
+        let mut left = vec![&e.root_invocation];
+        while let Some(i) = left.pop() {
+            left.extend(i.sub_invocations.iter());
+            if let stellar_xdr::SorobanAuthorizedFunction::ContractFn(c) = &i.function {
+                for a in c.args.iter() {
+                    let read = theirs::val(a).unwrap();
+                    assert_eq!(theirs::scval(&read).unwrap(), *a);
+                    seen += 1;
+                }
+            }
+        }
+    }
+    assert!(seen > 60, "{seen}");
+}
+
 /// Every single bit of a request, flipped. Either nothing can be read any more,
 /// or both decoders still agree, and then the payload is another one or only
 /// the signature has changed.

@@ -20,6 +20,7 @@ mod rescue;
 mod rescue_invariants;
 mod rescue_limits;
 mod rescue_scope;
+mod second_reader;
 mod shield;
 mod shield_invariants;
 mod two_keys;

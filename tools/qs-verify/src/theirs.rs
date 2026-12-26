@@ -130,3 +130,87 @@ pub fn entry(raw: &[u8], network: &[u8; 32]) -> R<Entry> {
         payload: sha256(&[&preimage]),
     })
 }
+
+// ---- the way back ------------------------------------------------------------
+
+/// What `val` has read, as the network writes it. Hashes are taken of this.
+pub fn scval(v: &Val) -> R<x::ScVal> {
+    use x::ScVal as V;
+    let long = |_| "too long".to_string();
+    let four =
+        |b: &[u8; 32]| [0, 8, 16, 24].map(|i| u64::from_be_bytes(b[i..i + 8].try_into().unwrap()));
+    Ok(match v {
+        Val::Void => V::Void,
+        Val::Bool(b) => V::Bool(*b),
+        Val::U32(n) => V::U32(*n),
+        Val::I32(n) => V::I32(*n),
+        Val::U64(n) => V::U64(*n),
+        Val::I64(n) => V::I64(*n),
+        Val::Timepoint(n) => V::Timepoint(x::TimePoint(*n)),
+        Val::Duration(n) => V::Duration(x::Duration(*n)),
+        Val::U128(n) => V::U128(x::UInt128Parts {
+            hi: (n >> 64) as u64,
+            lo: *n as u64,
+        }),
+        Val::I128(n) => V::I128(x::Int128Parts {
+            hi: (n >> 64) as i64,
+            lo: *n as u64,
+        }),
+        Val::U256(b) => {
+            let [hi_hi, hi_lo, lo_hi, lo_lo] = four(b);
+            V::U256(x::UInt256Parts {
+                hi_hi,
+                hi_lo,
+                lo_hi,
+                lo_lo,
+            })
+        }
+        Val::I256(b) => {
+            let [hi, hi_lo, lo_hi, lo_lo] = four(b);
+            V::I256(x::Int256Parts {
+                hi_hi: hi as i64,
+                hi_lo,
+                lo_hi,
+                lo_lo,
+            })
+        }
+        Val::Bytes(b) => V::Bytes(x::ScBytes(b.clone().try_into().map_err(long)?)),
+        Val::String(b) => V::String(x::ScString(b.clone().try_into().map_err(long)?)),
+        Val::Symbol(s) => V::Symbol(x::ScSymbol(s.as_str().try_into().map_err(long)?)),
+        Val::Vec(l) => {
+            let l: Vec<_> = l.iter().map(scval).collect::<R<_>>()?;
+            V::Vec(Some(x::ScVec(l.try_into().map_err(long)?)))
+        }
+        Val::Map(m) => {
+            let entry = |(k, v): &(Val, Val)| {
+                Ok(x::ScMapEntry {
+                    key: scval(k)?,
+                    val: scval(v)?,
+                })
+            };
+            let m: Vec<_> = m.iter().map(entry).collect::<R<_>>()?;
+            V::Map(Some(x::ScMap(m.try_into().map_err(long)?)))
+        }
+        Val::Address(a) => V::Address(match a {
+            Address::Account(k) => x::ScAddress::Account(x::AccountId(
+                x::PublicKey::PublicKeyTypeEd25519(x::Uint256(*k)),
+            )),
+            Address::Contract(k) => x::ScAddress::Contract(x::ContractId(x::Hash(*k))),
+            Address::MuxedAccount(k, id) => x::ScAddress::MuxedAccount(x::MuxedEd25519Account {
+                id: *id,
+                ed25519: x::Uint256(*k),
+            }),
+            Address::MuxedContract(k, id) => x::ScAddress::MuxedContract(x::MuxedContract {
+                id: *id,
+                contract_id: x::ContractId(x::Hash(*k)),
+            }),
+        }),
+    })
+}
+
+pub fn hash(v: &Val) -> R<[u8; 32]> {
+    let raw = scval(v)?
+        .to_xdr(x::Limits::none())
+        .map_err(|e| e.to_string())?;
+    Ok(sha256(&[&raw]))
+}

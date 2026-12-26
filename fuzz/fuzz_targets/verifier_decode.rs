@@ -5,7 +5,12 @@
 //! input says where to bend one.
 
 use libfuzzer_sys::fuzz_target;
-use qs_verify::{chain::unbase64, decode, ours, sign::envelope, theirs};
+use qs_verify::{
+    chain::unbase64,
+    decode, ours,
+    sign::{envelope, shared},
+    theirs,
+};
 use std::sync::LazyLock;
 
 const NETWORK: [u8; 32] = [7; 32];
@@ -42,6 +47,11 @@ fn agree(raw: &[u8]) {
     }
     if let Ok(e) = decode(raw, &NETWORK) {
         let _ = envelope(&e);
+        let _ = shared(&e);
+        // What it writes is what it has read.
+        if let Ok(v) = theirs::scval(&e.signature) {
+            assert_eq!(theirs::val(&v).as_ref(), Ok(&e.signature));
+        }
         // What reads the same is the same: nothing may be left over or ignored.
         assert!(decode(&[raw, &[0]].concat(), &NETWORK).is_err());
     }

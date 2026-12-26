@@ -7,8 +7,9 @@
 use qs_verify::{
     chain::{base64, unbase64, Chain, Rpc, Source},
     decode,
-    meaning::{addresses, explain, flag, Facts, Report, FLAGS},
-    sign::{co_sign, envelope, owner_signed, Key},
+    guarded::{self, Firewall, Known},
+    meaning::{addresses, explain, flag, Facts, Report},
+    sign::{co_sign, envelope, join, owner_signed, owners_signed, shared, Key},
     text::{hex, sha256, unhex, unstrkey},
     value::{Address, Entry},
 };
@@ -38,7 +39,7 @@ A request is a signed authorization entry as base64, in FILE or on stdin.
 Without a person, on a machine of its own:
 
   --unattended       sign without asking, if everything found is allowed below
-  --allow LIST       new-payee,large,approve,calls,settings,code
+  --allow LIST       new-payee,large,approve,calls,settings,code,asset
   --payee ADDRESS    the only new destination that is allowed (repeat for more)
 ";
 
@@ -86,6 +87,8 @@ fn options() -> R<Options> {
                         "calls" => flag::CALLS,
                         "settings" => flag::SETTINGS,
                         "code" => flag::CODE,
+                        // Only guarded accounts look at assets.
+                        "asset" => guarded::danger::ASSET,
                         n => return Err(format!("unknown danger {n}")),
                     }
                 }
@@ -159,8 +162,11 @@ struct Read1 {
     raw: Vec<u8>,
     entry: Entry,
     report: Report,
-    wants: Option<(Vec<u8>, u32)>,
-    signed_by: &'static str,
+    /// The key of the verifier that this account trusts.
+    wants: Option<Vec<u8>>,
+    signed_by: String,
+    /// An OpenZeppelin account behind the guard.
+    guarded: Option<Firewall>,
 }
 
 fn read(o: &Options) -> R<Read1> {
@@ -193,6 +199,27 @@ fn read(o: &Options) -> R<Read1> {
         rpc = OPERATORS.map(String::from).to_vec();
     }
     let chain = connect(&rpc, o.alone, o.rpc.is_empty())?;
+    // OpenZeppelin's accounts name their rule in the signature.
+    if let Ok(s) = shared(&entry) {
+        let rule = match s.rules.as_slice() {
+            [first, rest @ ..] if rest.iter().all(|r| r == first) => *first,
+            _ => return Err("this mixes several rules of the account".into()),
+        };
+        let fire = Firewall::read(&chain, &entry.account, rule)?;
+        let fire = fire.ok_or("this is no account that this program can read")?;
+        let signed_by = owners_signed(&s, &fire)?;
+        let book = book(o)?;
+        let known = Known::gather(&chain, &entry, &fire, &book)?;
+        let report = guarded::explain(&entry, &known);
+        return Ok(Read1 {
+            raw,
+            report,
+            wants: fire.witness.as_ref().map(|w| w.1.clone()),
+            signed_by,
+            guarded: Some(fire),
+            entry,
+        });
+    }
     let account = chain.account(&entry.account)?;
     let signed_by = owner_signed(&envelope(&entry)?, &account)?;
     let all = addresses(&entry);
@@ -218,8 +245,9 @@ fn read(o: &Options) -> R<Read1> {
     Ok(Read1 {
         raw,
         report,
-        wants: account.witness.clone(),
-        signed_by,
+        wants: account.witness.as_ref().map(|w| w.0.clone()),
+        signed_by: signed_by.into(),
+        guarded: None,
         entry,
     })
 }
@@ -242,23 +270,29 @@ fn connect(rpc: &[String], alone: bool, spare: bool) -> R<Chain> {
 
 fn report(r: &Read1) -> R<String> {
     use std::fmt::Write;
-    let e = envelope(&r.entry)?;
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs());
     let mut t = format!(
         "\n  Account   {}\n  Signed by {}\n",
         r.entry.account, r.signed_by
     );
-    t += &match e.expires_at.checked_sub(now) {
-        Some(s) => format!("  Valid     for {} min {} s more\n\n", s / 60, s % 60),
-        None => "  Valid     no longer: it has expired\n\n".into(),
+    t += &match &r.guarded {
+        Some(f) => format!(
+            "  Guard     {}\n  Valid     until ledger {}\n\n",
+            f.guard, r.entry.until_ledger
+        ),
+        None => {
+            let now = SystemTime::now().duration_since(UNIX_EPOCH);
+            let now = now.map_or(0, |d| d.as_secs());
+            match envelope(&r.entry)?.expires_at.checked_sub(now) {
+                Some(s) => format!("  Valid     for {} min {} s more\n\n", s / 60, s % 60),
+                None => "  Valid     no longer: it has expired\n\n".into(),
+            }
+        }
     };
     for l in &r.report.lines {
         let _ = writeln!(t, "  {l}");
     }
     t += "\n";
-    for (_, name, why) in FLAGS.iter().filter(|f| r.report.flags & f.0 != 0) {
+    for (_, name, why) in r.report.table.iter().filter(|f| r.report.flags & f.0 != 0) {
         let _ = writeln!(t, "  [{name}]  {why}");
     }
     for w in &r.report.warnings {
@@ -301,7 +335,8 @@ fn ask(r: &Report) -> R<()> {
 fn allowed(o: &Options, r: &Report) -> R<()> {
     let more = r.flags & !o.allow;
     if more != 0 {
-        let names: Vec<&str> = FLAGS
+        let names: Vec<&str> = r
+            .table
             .iter()
             .filter(|f| more & f.0 != 0)
             .map(|f| f.1)
@@ -338,7 +373,7 @@ fn run() -> R<()> {
             }
             match &r.wants {
                 None => return Err("this account has no verifier".into()),
-                Some((hash, _)) if *hash != key.hash() => {
+                Some(hash) if *hash != key.hash() => {
                     return Err("this account trusts another verifier's key".into())
                 }
                 Some(_) => {}
@@ -348,7 +383,11 @@ fn run() -> R<()> {
             } else {
                 ask(&r.report)?;
             }
-            let out = co_sign(&r.raw, &envelope(&r.entry)?, &key, r.report.flags)?;
+            let flags = r.report.flags;
+            let out = match r.guarded.as_ref().and_then(|f| f.witness.as_ref()) {
+                Some((at, ..)) => join(&r.raw, &shared(&r.entry)?, &key, at, flags)?,
+                None => co_sign(&r.raw, &envelope(&r.entry)?, &key, flags)?,
+            };
             println!("{}", base64(&out));
             Ok(())
         }

@@ -1,6 +1,7 @@
-//! See `docs/v3/VERIFIER.md`.
+//! See `docs/v3/VERIFIER.md`. How a guarded account is read: `docs/v4/GUARD.md`.
 
 pub mod chain;
+pub mod guarded;
 pub mod meaning;
 pub mod ours;
 pub mod sign;

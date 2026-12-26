@@ -17,6 +17,22 @@ pub trait Source {
     fn name(&self) -> &str;
     /// The entry for each key, or `None` where there is none.
     fn entries(&self, keys: &[Vec<u8>]) -> R<Vec<Option<Vec<u8>>>>;
+    /// The newest ledger, and when it closed.
+    fn latest(&self) -> R<Moment> {
+        Err("this source has no clock".into())
+    }
+}
+
+/// Contracts wait for a time and for a ledger. Both have to pass.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Moment {
+    pub secs: u64,
+    pub ledger: u32,
+}
+impl Moment {
+    pub fn reached(self, now: Moment) -> bool {
+        now.secs >= self.secs && now.ledger >= self.ledger
+    }
 }
 
 pub struct Rpc {
@@ -34,10 +50,6 @@ impl Rpc {
             url: url.into(),
             agent,
         }
-    }
-    pub fn latest(&self) -> R<u64> {
-        let r = self.ask("getLatestLedger", serde_json::json!({}))?;
-        r["sequence"].as_u64().ok_or("no ledger".into())
     }
     fn ask(&self, method: &str, params: serde_json::Value) -> R<serde_json::Value> {
         let body = serde_json::json!({
@@ -59,6 +71,21 @@ impl Rpc {
 impl Source for Rpc {
     fn name(&self) -> &str {
         &self.url
+    }
+    fn latest(&self) -> R<Moment> {
+        let r = self.ask("getLatestLedger", serde_json::json!({}))?;
+        // Some servers write the time as text.
+        let time = &r["closeTime"];
+        let secs = time
+            .as_u64()
+            .or_else(|| time.as_str().and_then(|s| s.parse().ok()));
+        match (secs, r["sequence"].as_u64()) {
+            (Some(secs), Some(n)) => Ok(Moment {
+                secs,
+                ledger: n as u32,
+            }),
+            _ => Err(format!("{}: no ledger", self.url)),
+        }
     }
     fn entries(&self, keys: &[Vec<u8>]) -> R<Vec<Option<Vec<u8>>>> {
         let text: Vec<String> = keys.iter().map(|k| base64(k)).collect();
@@ -129,6 +156,45 @@ impl Chain {
             return Err("this needs two operators (--rpc A --rpc B)".into());
         }
         Ok(Chain { sources })
+    }
+
+    /// As late as all of them agree it is.
+    pub fn now(&self) -> R<Moment> {
+        let all = self
+            .sources
+            .iter()
+            .map(|s| s.latest())
+            .collect::<R<Vec<_>>>()?;
+        let secs = all.iter().map(|m| m.secs).min();
+        let ledger = all.iter().map(|m| m.ledger).min();
+        Ok(Moment {
+            secs: secs.unwrap_or(0),
+            ledger: ledger.unwrap_or(0),
+        })
+    }
+
+    /// What a contract keeps under each of these keys.
+    pub fn stored(&self, at: &Address, keys: Vec<Vec<Val>>) -> R<Vec<Option<Val>>> {
+        let Address::Contract(id) = at else {
+            return Err("not a contract".into());
+        };
+        if keys.is_empty() {
+            return Ok(vec![]);
+        }
+        let keys = keys
+            .into_iter()
+            .map(|k| Ok(contract_key(id, theirs::scval(&Val::Vec(k))?)))
+            .collect::<R<Vec<_>>>()?;
+        self.read(&keys)?.into_iter().map(persistent).collect()
+    }
+
+    /// What a contract keeps in its own entry.
+    pub fn instance(&self, at: &Address) -> R<Option<Vec<(Val, Val)>>> {
+        let Address::Contract(id) = at else {
+            return Ok(None);
+        };
+        let key = contract_key(id, x::ScVal::LedgerKeyContractInstance);
+        Ok(storage(self.read(&[key])?.remove(0)).map(|s| s.1))
     }
 
     /// Every operator has to say the same. A few tries, because one can be a
@@ -246,7 +312,7 @@ fn persistent(e: Option<x::LedgerEntryData>) -> R<Option<Val>> {
     }
 }
 
-fn at<'a>(s: &'a [(Val, Val)], key: &str) -> Option<&'a Val> {
+pub fn at<'a>(s: &'a [(Val, Val)], key: &str) -> Option<&'a Val> {
     s.iter()
         .find(|(k, _)| k.variant() == Some((key, &[])) || k.symbol() == Some(key))
         .map(|(_, v)| v)

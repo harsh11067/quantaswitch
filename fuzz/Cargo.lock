@@ -188,6 +188,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
 
 [[package]]
+name = "asset-passport"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
 name = "autocfg"
 version = "1.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1555,6 +1562,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "module-registry"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
 name = "num-bigint"
 version = "0.4.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1604,6 +1618,20 @@ name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
+
+[[package]]
+name = "outcome"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
+name = "oz-types"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
 
 [[package]]
 name = "p256"
@@ -1669,6 +1697,10 @@ name = "pkg-config"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
+
+[[package]]
+name = "policy-kernel"
+version = "0.1.0"
 
 [[package]]
 name = "portable-atomic"
@@ -1791,6 +1823,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "quanta-guard"
+version = "0.1.0"
+dependencies = [
+ "oz-types",
+ "policy-kernel",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "quanta-shared"
 version = "0.1.0"
 dependencies = [
@@ -1809,6 +1850,7 @@ dependencies = [
 name = "quanta-tests"
 version = "0.1.0"
 dependencies = [
+ "asset-passport",
  "canary-policy",
  "drill-market",
  "ed25519-dalek",
@@ -1817,15 +1859,30 @@ dependencies = [
  "lifeboat",
  "ml-dsa",
  "mldsa-verifier",
+ "module-registry",
+ "outcome",
+ "oz-types",
  "p256",
+ "policy-kernel",
  "quanta-account",
  "quanta-account-v2",
  "quanta-factory-v2",
+ "quanta-guard",
  "quanta-shared",
  "quanta-shared-v2",
+ "quanta-vault",
  "quantum-canary",
  "release-registry",
  "sha2",
+ "soroban-sdk",
+ "witness-verifier",
+]
+
+[[package]]
+name = "quanta-vault"
+version = "0.1.0"
+dependencies = [
+ "policy-kernel",
  "soroban-sdk",
 ]
 
@@ -2942,6 +2999,14 @@ name = "wit-bindgen"
 version = "0.57.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
+
+[[package]]
+name = "witness-verifier"
+version = "0.1.0"
+dependencies = [
+ "quanta-shared",
+ "soroban-sdk",
+]
 
 [[package]]
 name = "writeable"

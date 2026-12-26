@@ -53,13 +53,27 @@ pub const FLAGS: [(u32, &str, &str); 6] = [
     ),
 ];
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct Report {
+    /// What each flag is called. Two kinds of accounts have two lists.
+    pub table: &'static [(u32, &'static str, &'static str)],
     pub lines: Vec<String>,
     pub flags: u32,
     /// What a person has to read to the end: they type its last characters.
     pub check: Vec<(String, String)>,
     pub warnings: Vec<String>,
+}
+
+impl Default for Report {
+    fn default() -> Self {
+        Report {
+            table: &FLAGS,
+            lines: vec![],
+            flags: 0,
+            check: vec![],
+            warnings: vec![],
+        }
+    }
 }
 
 /// What the words need from the chain.
@@ -158,10 +172,10 @@ pub fn explain(e: &Entry, f: &Facts) -> Report {
 }
 
 impl Report {
-    fn say(&mut self, s: impl Into<String>) {
+    pub(crate) fn say(&mut self, s: impl Into<String>) {
         self.lines.push(s.into());
     }
-    fn ask(&mut self, what: &str, a: &impl ToString) {
+    pub(crate) fn ask(&mut self, what: &str, a: &impl ToString) {
         let item = (what.to_string(), a.to_string());
         if !self.check.contains(&item) {
             self.check.push(item);
@@ -540,7 +554,7 @@ impl Facts<'_> {
     }
 }
 
-fn args(list: &[Val]) -> String {
+pub fn args(list: &[Val]) -> String {
     let l: Vec<String> = list.iter().map(show).collect();
     format!("({})", l.join(", "))
 }

@@ -26,6 +26,18 @@ Run it on **another device** than the wallet. On the same one, whoever controls 
 5. **Makes you read.** You type the last characters of each new address. It refuses to ask when nobody is at the keyboard. On a machine of its own it can run without a person (`--unattended`), and then signs only what a list allows.
 6. **Signs** the request's digest with the flags it found. If it overlooked one, the account refuses.
 
+## OpenZeppelin's accounts
+
+It also reads accounts whose code is [OpenZeppelin's](https://github.com/OpenZeppelin/stellar-contracts), if [our guard](../v4/GUARD.md) is on them. Nothing changes for whoever uses it: the same three commands. It then
+
+- looks into `execute` and into an announcement, so that the words are about the payment inside
+- takes the account's rules, its budget and whom it has paid from the guard's records
+- works out for itself what the asset passport would say about each asset
+- checks the signature of every owner, Ed25519 or ML-DSA
+- signs as the account's second reader, which can't spend
+
+`npm run drill:reader` plays it on testnet in a minute: the page says 150 XLM to Alice, the request says 900 XLM to somebody else, and the program says so.
+
 ## What it won't do
 
 - It never shows a name or a label that came with the request.
@@ -37,6 +49,8 @@ Run it on **another device** than the wallet. On the same one, whoever controls 
 | What | Where |
 |---|---|
 | The same requests in TypeScript, Rust and the contract, with the flags each must find | `vectors/witness.json`, made by `scripts/gen-witness-vectors.ts` |
+| Guarded accounts: 60,000 random requests, where it has to name the same dangers as the contract. The program reads the raw ledger, the contract is asked | `contracts/tests/tests/suite/second_reader.rs` |
+| The same on testnet, with the program on its own | `scripts/drill-reader.ts` |
 | Fuzzing: bent versions of real requests. The decoders may not crash or read two different things | `fuzz/fuzz_targets/verifier_decode.rs`: 3.5 million inputs on 2026-12-26, nothing found |
 | The lying page, the honest one, and a request without the co-signature, on testnet | `app/e2e/lab.spec.ts` with `QS_VERIFY` set |
 | Bybit's theft, with and without it | [REPLAY-LAB](./REPLAY-LAB.md#bybit) |
