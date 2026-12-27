@@ -4,6 +4,7 @@
 
 use drill_market::{DrillMarket, DrillMarketClient, Mode};
 use proptest::prelude::*;
+use quanta_account_v2::shared_v2::When;
 use quanta_account_v2::{
     Bound, By, Call, Change, Grant, MandateParams, QueueKind, SessionKey, Shield,
 };
@@ -353,8 +354,9 @@ fn stolen_mandate(steps: &[(usize, i128, u64)]) {
     assert_eq!(v.balance(&v.thief), 0);
 }
 
-/// With the breaker at P percent, what leaves in one day is less than P
-/// percent of the budget plus one payment.
+/// With the breaker at P percent, no more than P percent of the budget leaves
+/// in a window. Windows are a day long and don't wait for the first payment, so
+/// any 24 hours meet at most two of them.
 fn breaker(percent: u32, count: u32, steps: &[(i128, u64)]) {
     let v = V2::armed();
     let s = Shield {
@@ -367,21 +369,26 @@ fn breaker(percent: u32, count: u32, steps: &[(i128, u64)]) {
     };
     v.propose(v.cp(), By::Owner, Change::Shield(s)).unwrap();
     let mut tripped_at: Option<u64> = None;
-    let mut day = (v.now(), 0i128);
+    let line = |n: i128| n * 100 <= BUDGET * percent as i128;
+    let mut window = (When::PAST, 0i128);
+    let mut paid: Vec<(u64, i128)> = vec![];
     for &(n, wait) in steps {
-        if v.now() - day.0 >= DAY {
-            day = (v.now(), 0);
-        }
         let ok = v.pay(v.c(), &v.thief, n).is_ok();
         if let Some(t) = tripped_at.filter(|t| v.now() - t < DAY) {
             assert!(!ok, "paid {} s after it tripped", v.now() - t);
         }
         if ok {
-            if day.1 == 0 {
-                day.0 = v.now();
+            let resets = v.client().budgets().get(0).unwrap().resets;
+            if resets != window.0 {
+                assert!(window.0.reached(&v.env), "a window ended early");
+                window = (resets, 0);
             }
-            assert!(day.1 * 100 < BUDGET * percent as i128);
-            day.1 += n;
+            window.1 += n;
+            assert!(line(window.1), "{} in one window", window.1);
+            paid.push((v.now(), n));
+            let today = paid.iter().filter(|p| v.now() - p.0 < DAY);
+            let today: i128 = today.map(|p| p.1).sum();
+            assert!(line((today + 1) / 2), "{today} in 24 hours");
             if !v.client().breaker().until.reached(&v.env) {
                 tripped_at = Some(v.now());
             }
@@ -416,6 +423,14 @@ fn deep(normal: u32) -> ProptestConfig {
         failure_persistence: None,
         ..ProptestConfig::default()
     }
+}
+
+/// The random search found this on 27 December 2026: 3 leave at the end of one
+/// window and 10 at the start of the next. Nothing is wrong with that but the
+/// test, which had counted a day of its own.
+#[test]
+fn two_windows_can_touch() {
+    breaker(12, 0, &[(13, 425), (2, 21), (1, 554), (9, 1), (1, 1)]);
 }
 
 proptest! {

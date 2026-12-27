@@ -417,6 +417,10 @@ fn what_was_called_without_the_shield_is_still_new() {
     let args = (v.acct.clone(), 1i128, v.acct.clone()).into_val(env);
     let plan = one(&v, &bank, "withdraw", args);
     in_public(&v, &plan);
+    let friend = Address::generate(env);
+    let args = (v.acct.clone(), 1i128, friend).into_val(env);
+    let to_friend = one(&v, &bank, "withdraw", args);
+    in_public(&v, &to_friend);
     let s = Shield {
         known_only: true,
         trip_percent: 0,
@@ -431,6 +435,8 @@ fn what_was_called_without_the_shield_is_still_new() {
     in_public(&v, &plan);
     v.advance(DAY);
     run(&v, v.cp(), &plan).unwrap();
+    // The names from then are as new as the functions.
+    stopped(&v, v.cp(), &to_friend, crate::E2::NewDestination);
 }
 
 /// Nobody has to know which functions are dangerous.

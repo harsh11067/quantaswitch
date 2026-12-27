@@ -33,6 +33,7 @@ This list is complete as far as we know. If you find something that belongs here
 - **It is off until the owner turns it on.** A new account has the rules of version 2.
 - **A stolen Ed25519 key can still pay addresses that you have paid before,** up to the daily budget or until the breaker trips. A thief gains nothing by it unless such an address is theirs.
 - **Someone with both keys** can start a first payment. It leaves after a public day unless someone calls it off.
+- **A budget's day is a day from its start, not any 24 hours.** Two of them can touch: whoever pays the whole budget just before it starts again can pay it once more right after. The breaker's line and an agent's mandate count the same way. So a stolen key can take up to two days' worth within minutes, from accounts of every version.
 - **The breaker lets the payment that trips it through,** though never more than the line you have set, for all tokens together. It ends after a day. The Binance replay loses 40 of 1,000 for that reason.
 - **`execute` weighs what it knows of:** tokens with a budget or a bound, everything a plan has brought in, and whatever the plan names. A token that somebody just sent you and the plan never mentions isn't among them. Neither is a position that a contract keeps in its own books without saying what it is worth.
 - **What was done once can be done again.** The first call of a function waits in public. After that the owner's keys can call it at once, with the same names and other amounts, as long as the contract runs the same code.
