@@ -1,6 +1,7 @@
 /** Client for `asset-passport`: is this really the asset it says it is? */
 import { type ErrorNames, type ForeignSigner, type QuantaSwitch, type Signer, type TxResult } from "@quantaswitch/sdk";
-import type { Asset, Keypair } from "@stellar/stellar-sdk";
+import { type Asset, type Keypair, xdr } from "@stellar/stellar-sdk";
+import { foldTicker } from "./ticker.ts";
 import { PASSPORT_ERRORS, ask, guardSpecs, maybe } from "./specs.ts";
 
 export const CLASS = ["other", "verified", "unknown", "lookalike", "flagged"] as const;
@@ -20,6 +21,16 @@ export class Passport {
   }
   async look(token: string): Promise<AssetClass> {
     return CLASS[await ask<number>(this.qs, spec, this.id, "look", { token }, this.names)]!;
+  }
+  /** Is this name, or one that looks like it, that of a verified asset? Works for assets that no contract has met yet. */
+  async taken(code: string): Promise<boolean> {
+    const key = new Uint8Array(12);
+    key.set(new TextEncoder().encode(foldTicker(code)).slice(0, 12));
+    const at = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Ticker"), xdr.ScVal.scvBytes(key)]);
+    return (await this.qs.server.getContractData(this.id, at).catch((e: { code?: number }) => {
+      if (e.code === 404) return undefined;
+      throw e;
+    })) !== undefined;
   }
   record = async (token: string) => maybe(await ask<PassportRecord | null>(this.qs, spec, this.id, "record", { token }, this.names));
   async attesters(): Promise<{ who: string[]; min: number }> {

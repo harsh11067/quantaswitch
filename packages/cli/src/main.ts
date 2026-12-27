@@ -20,6 +20,7 @@ import {
 import { entropyToMnemonic, generateMnemonic, mnemonicToEntropy, validateMnemonic } from "@scure/bip39";
 import { wordlist } from "@scure/bip39/wordlists/english.js";
 import { Asset, Keypair, Networks, xdr } from "@stellar/stellar-sdk";
+import { asset, attest, guard } from "./firewall.ts";
 import { Wallet } from "./wallet.ts";
 
 const HELP = `quanta: post-quantum accounts for Stellar (testnet)
@@ -40,6 +41,10 @@ const HELP = `quanta: post-quantum accounts for Stellar (testnet)
   scan <address>                 how exposed is any G…, M…, C… or W… address?
   plan <G…> <C…>                 how to move a classic account; --execute with
                                  the G-account's secret in MIGRATE_SECRET
+  guard <C…>                     what an account with the guard allows and lacks
+  asset <CODE:G…>                is this the real one? Fails for a fake
+  attest <CODE:G…> <domain>      does that site name it? With ATTESTER_SECRET and
+                                 --out <file>, an attester says so on chain
 
 Options: --wallet <name> (default "main"), --sponsor <url>`;
 
@@ -54,6 +59,7 @@ const { values: opt, positionals } = parseArgs({
     hours: { type: "string", default: "24" },
     delay: { type: "string", default: "51840" },
     execute: { type: "boolean", default: false },
+    out: { type: "string" },
     help: { type: "boolean", short: "h", default: false },
   },
 });
@@ -62,6 +68,10 @@ const DAY = 17_280;
 const RPC_URL = process.env.RPC_URL ?? "https://soroban-testnet.stellar.org";
 const d = JSON.parse(readFileSync(new URL("../../../deployments.json", import.meta.url), "utf8"));
 const horizon = new Horizon(process.env.HORIZON_URL ?? "https://horizon-testnet.stellar.org");
+
+const net = { passphrase: Networks.TESTNET as string, horizon: process.env.HORIZON_URL ?? "https://horizon-testnet.stellar.org", native: d.native_token as string, verifiers: [d.mldsa_verifier as string] };
+/** For questions, any key will do. */
+const reader = (key = Keypair.random()) => QuantaSwitch.withFeeAccount(RPC_URL, Networks.TESTNET, key);
 
 const need = (v: string | undefined, what: string): string => {
   if (!v) throw new Error(`missing ${what}. See: npm run quanta -- --help`);
@@ -301,6 +311,19 @@ async function main([cmd, a, b, c]: string[]) {
       if (!opt.execute) return;
       if (plan.steps.some((s) => s.kind === "manual")) throw new Error("finish the steps marked [by hand] first, then run this again");
       return executePlan(plan, qs, (s, hash) => done(s.text, { hash } as TxResult));
+    }
+    case "guard":
+      return guard(reader(), d.v4, net, need(a, "<C…>"));
+    case "asset": {
+      if (!(await asset(reader(), d.v4, net, need(a, "<CODE:G…>")))) process.exitCode = 1;
+      return;
+    }
+    case "attest": {
+      const secret = process.env.ATTESTER_SECRET;
+      const key = secret ? Keypair.fromSecret(secret) : undefined;
+      const hash = await attest(reader(key), d.v4, net, need(a, "<CODE:G…>"), need(b, "<domain>"), key, opt.out);
+      if (hash) done("vouched for", { hash } as TxResult);
+      return;
     }
     default:
       throw new Error(`unknown command. See: npm run quanta -- --help`);

@@ -37,7 +37,12 @@ export async function check(text: string): Promise<Verdict> {
     passport.look(token), passport.record(token),
     reader.read(token, "symbol", [], new Map()).then((v) => (v.type === "scvString" ? v.str.toString() : undefined), () => undefined),
   ]);
-  if (symbol === undefined) throw new Error("There is no token at this address on testnet. An asset gets one when somebody first uses it with a contract.");
+  if (symbol === undefined && !StrKey.isValidContract(text.trim())) {
+    // No contract has met this asset yet. Its name says enough.
+    const code = text.trim().split(/[:-]/)[0]!;
+    return { token, symbol: code, look: (await passport.taken(code)) ? "lookalike" : "unknown", votes: [] };
+  }
+  if (symbol === undefined) throw new Error("There is no token at this address on testnet.");
   return { token, symbol, look, record, votes: (record?.votes ?? []).map((v) => ({ by: v.by, warns: v.opinion === 1, evidence: toHex(v.evidence) })) };
 }
 

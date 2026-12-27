@@ -8,6 +8,7 @@
     ".": "./src/main.ts"
   },
   "dependencies": {
+    "@quantaswitch/guard": "0.1.0",
     "@quantaswitch/sdk": "0.1.0",
     "@stellar/stellar-sdk": "17.5.0",
     "@quantaswitch/radar": "0.1.0",
