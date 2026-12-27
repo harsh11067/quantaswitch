@@ -717,17 +717,29 @@ fn a_vault_asks_its_admins_about_names_and_first_calls() {
     assert!(t.admins(&plan(bank, "withdraw", to(&me))));
     t.in_public(&plan(bank, "withdraw", to(&me)));
     assert!(!t.admins(&plan(bank, "withdraw", to(&me))));
+    // Another contract of the list is nobody new, even if it was never named.
+    assert!(!t.admins(&plan(bank, "withdraw", to(share))));
     let thief = Address::generate(e);
     for (f, args) in ways(e, &me, 100, &thief) {
         assert!(t.admins(&plan(bank, f, args)), "{f}");
     }
+    // A name may hide deeper than the vault looks. Then that is the reason.
+    let mut deep: Val = me.to_val();
+    for _ in 0..8 {
+        deep = vec![e, deep].into_val(e);
+    }
+    let args = vec![e, me.to_val(), 100i128.into_val(e), deep];
+    assert!(t.admins(&plan(bank, "withdraw", args)));
     assert!(t.admins(&plan(bank, "close_all", vec![e, me.into_val(e)])));
     // What it holds of a contract that it calls is weighed.
     t.in_public(&plan(share, "redeem", (me.clone(), 0i128).into_val(e)));
     let all = plan(share, "redeem", (me.clone(), 500i128).into_val(e));
     assert!(!t.admins(&all));
     assert_eq!(t.try_run(&all), Err(quanta_vault::VaultError::Broken));
+    // New code behind an old name: also what it did before has to wait again.
+    assert!(!t.admins(&plan(bank, "withdraw", to(&me))));
     turn(e, bank);
+    assert!(t.admins(&plan(bank, "withdraw", to(&me))));
     let me: Vec<Val> = vec![e, me.into_val(e)];
     assert!(t.admins(&plan(bank, "harvest", me)));
 }

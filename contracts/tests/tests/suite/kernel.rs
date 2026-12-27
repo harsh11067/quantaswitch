@@ -378,6 +378,17 @@ proptest! {
 }
 
 #[test]
+fn a_share_is_rounded_up_and_never_above_all() {
+    assert_eq!((used(0, 100), used(-5, 100)), (0, 0));
+    assert_eq!((used(1, 3), used(1, FULL as i128)), (3_334, 1));
+    assert_eq!((used(99, 100), used(100, 100)), (9_900, FULL));
+    // The owner has lowered the budget in the middle of a day.
+    assert_eq!(used(250, 100), FULL);
+    // Nothing of nothing, and more than fits.
+    assert_eq!((used(1, 0), used(i128::MAX - 1, i128::MAX)), (FULL, FULL));
+}
+
+#[test]
 fn a_day_ends_only_on_both_clocks() {
     let end = Moment::after(NOW, 86_400);
     let at = |secs, ledger| {

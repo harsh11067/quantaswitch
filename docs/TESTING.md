@@ -2,7 +2,7 @@
 
 | Layer | Where | Status |
 |---|---|---|
-| Contract tests, with really signed authorization entries | `contracts/tests` | 405 tests pass |
+| Contract tests, with really signed authorization entries | `contracts/tests` | 408 tests pass |
 | Attacks through other contracts | `suite/value.rs` | 17 attacks by name, among them all seven of the [second review](./AUDIT.md#a-second-review), and two random ones in which a thief with every key tries to get money out before the public day is over |
 | Every claim | [CLAIMS.md](./CLAIMS.md), `claims.json` | each names the tests that attack it. `npm test` fails if one is missing |
 | The firewall for everybody's accounts | `suite/kernel.rs`, `guard.rs`, `vault.rs`, `passport.rs`, `outcome.rs`, `second_reader.rs` | The guard runs on OpenZeppelin's own account, natively and as compiled code |
@@ -129,6 +129,15 @@ Run of 2026-12-27 over everything for guarded accounts and vaults (`policy-kerne
 - one compares with `>=` instead of `>` where equality means that zero leaves
 
 The passport was changed after that run and went through one of its own: 109 mutants, of which 17 don't compile. The tests catch the other 92.
+
+After the second review, the lines that version 4.1 changed in the kernel, the guard, the passport and the vault went through it again: 212 mutants, of which 33 don't compile. The tests caught 166 of the other 179. Nine of the 13 survivors were gaps in the tests, not in the contracts, and are caught now: a fake asset beside an unknown one, for example, or new code behind a contract that a vault knows. The other four change no answer.
+
+That run first said "all caught", and it was wrong. The copies it works in had no compiled contracts, so the tests that load one failed for every mutant. Now the unchanged code has to pass in the copy first:
+
+```bash
+QUANTA_REBUILD=1 cargo test -p quanta-tests --test suite     # in the copy, has to pass
+QUANTA_REBUILD=1 cargo mutants --in-place --baseline=skip --timeout 900 --package quanta-guard --test-package quanta-tests -- --test suite
+```
 
 `lockdown.rs` is left out because version 2 compiles version 1's file, which the first run covered. A few mutants of the second command need `QUANTA_REBUILD=1` too: those in `pin_if_policy_violated` and in the checks of a release change.
 

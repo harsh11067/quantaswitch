@@ -21,7 +21,7 @@
   "fake2": ["The account won't touch it, whatever its owner signs."],
   "lie": ["And what if the web page itself lies? This one says: 50 lumens, to Alice.", "And what if the web page itself lies? This one says: fifty lumens, to Alice."],
   "lie2": ["A separate program reads the real request. 900 lumens, to somebody else. Without its signature, the account refuses.", "A separate program reads the real request. Nine hundred lumens, to somebody else. Without its signature, the account refuses."],
-  "lab": ["We replayed twelve famous thefts on testnet. Without our shield, 5,340 lumens were stolen. With it, 42.", "We replayed twelve famous thefts on test net. Without our shield, five thousand three hundred and forty lumens were stolen. With it, forty-two."],
+  "lab": ["We replayed eleven thefts from the news, and one from the future. Without our shield, 5,340 lumens were stolen. With it, 42.", "We replayed eleven thefts from the news, and one from the future. Without our shield, five thousand three hundred and forty lumens were stolen. With it, forty-two."],
   "radar": ["One day, a quantum computer may forge the signatures that Stellar uses today. They alone guard 49 billion lumens. We counted every account.", "One day, a quantum computer may forge the signatures that Stellar uses today. They alone guard forty-nine billion lumens. We counted every account."],
   "boat": ["Our accounts already know their post-quantum key. For ordinary accounts, there is a lifeboat."],
   "boat2": ["The owner signs once, and goes to sleep. Then the curve breaks. Here, that is a simulation."],

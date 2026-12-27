@@ -9,7 +9,7 @@
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-b9a5ff)](./LICENSE)
 ![Stellar Protocol 30, testnet](https://img.shields.io/badge/Stellar-Protocol%2030%20testnet-b9a5ff)
 
-**[▶ Watch the demo video (3:16)](https://github.com/harsh11067/quantaswitch/releases/download/v4.0.0/demo.mp4)**
+**[Open the app](https://quantaswitch.vercel.app)** · **[▶ Watch the demo video (4:22, with voice)](https://github.com/harsh11067/quantaswitch/releases/download/v4.1.0/demo.mp4)**
 
 [Proof](./docs/PROOF.md) · [Architecture](./docs/ARCHITECTURE.md) · [The firewall](./docs/v4/README.md) · [The shield](./docs/v3/README.md) · [Rescue](./docs/v2/README.md) · [Lifeboat](./docs/LIFEBOAT.md) · [Claims](./docs/CLAIMS.md) · [Tests](./docs/TESTING.md) · [Limits](./docs/LIMITS.md)
 
@@ -42,9 +42,9 @@ It works for [OpenZeppelin's smart accounts](./docs/v4/GUARD.md) without a chang
 
 ## See it
 
-<a href="https://github.com/harsh11067/quantaswitch/releases/download/v4.0.0/demo.mp4"><img src="./docs/assets/demo.webp" alt="Recording of the web app on testnet: a thief with every key can't rob the account, an agent is talked into a theft and refused, and a vault survives stolen keys" width="100%"></a>
+<a href="https://github.com/harsh11067/quantaswitch/releases/download/v4.1.0/demo.mp4"><img src="./docs/assets/demo.webp" alt="Recording of the web app on testnet: a thief with every key can't rob the account, an agent is talked into a theft and refused, and a vault survives stolen keys" width="100%"></a>
 
-[The whole video](https://github.com/harsh11067/quantaswitch/releases/download/v4.0.0/demo.mp4) is slower than this and has captions. Waiting for the network is cut out, and each cut says so.
+[The whole video](https://github.com/harsh11067/quantaswitch/releases/download/v4.1.0/demo.mp4) is slower than this, with a voice and captions. Waiting for the network is cut out, and each cut says so. Or try it yourself: **[quantaswitch.vercel.app](https://quantaswitch.vercel.app)**, no wallet needed.
 
 <table>
 <tr>
@@ -109,7 +109,9 @@ This shows the mechanics and not the scale, on accounts whose day lasts seconds.
 
 ## Try it
 
-You need Node 22.13 or newer. No secrets, no wallet, no local network.
+**[Open the app](https://quantaswitch.vercel.app)** in your browser. It needs no wallet, and every account in it is a real one on testnet.
+
+Or run it all yourself, with Node 22.13 or newer. No secrets, no local network.
 
 ```bash
 git clone https://github.com/harsh11067/quantaswitch quantaswitch && cd quantaswitch
