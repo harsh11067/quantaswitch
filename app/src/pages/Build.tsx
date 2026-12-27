@@ -87,10 +87,10 @@ export default function Build({ look, ready, param }: PageProps) {
           <h2>Around the contracts</h2>
           <dl className="stages">
             <dt>Sponsor</dt><dd>Pays the fees, so that a user holds no Ed25519 key at all. <code className="mono">npm run sponsor</code></dd>
-            <dt>Tower</dt><dd>Tells accounts about a tripped canary, keeps them from being archived, and alerts you when a recovery starts. <code className="mono">npm run watchtower</code></dd>
+            <dt>Tower</dt><dd>Watches accounts and shared vaults, tells you what somebody has announced, and calls off a theft if you made it a guardian. <code className="mono">npm run watchtower</code></dd>
             <dt>Radar</dt><dd>The scanner and migration planner as an HTTP service. <code className="mono">npm run radar</code></dd>
           </dl>
-          <p className="small">Anyone can run these. None of them can touch an account.</p>
+          <p className="small">Anyone can run these. None of them can spend from an account.</p>
         </section>
       </div>
     </Page>

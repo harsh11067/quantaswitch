@@ -61,8 +61,8 @@ test("the Network page shows events, and the proof holds against Horizon", async
   await button(page, "Last 7 days").click();
   await expect(page.getByTestId("feed").getByRole("listitem").first()).toBeVisible();
 
-  // Every step of both versions. Some have no transaction, because no validator would take them.
-  const steps: { expect: string; tx?: string }[] = [...proof.rows, ...proof.v2.rows];
+  // Every step of every version. Some have no transaction, because no validator would take them.
+  const steps: { expect: string; tx?: string }[] = [...proof.rows, ...proof.v2.rows, ...proof.v4.rows];
   const sent = steps.filter((r) => r.tx !== undefined);
   await page.goto("/#/proof");
   await expect(page.locator("tbody tr")).toHaveCount(steps.length);

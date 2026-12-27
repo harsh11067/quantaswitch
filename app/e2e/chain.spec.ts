@@ -129,6 +129,7 @@ test("a guardian helps someone who lost everything, and the owner can veto", asy
   await button(lost, "Make the request").click();
   const request = await lost.getByTestId("request").inputValue();
 
+  await button(guardian, "More").click();
   await guardian.getByRole("link", { name: "Recovery", exact: true }).click();
   await button(guardian, "I'm a guardian").click();
   await guardian.getByLabel("Request code").fill(request);

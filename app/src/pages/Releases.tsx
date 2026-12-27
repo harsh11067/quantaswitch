@@ -51,7 +51,7 @@ function Lanes({ drill }: { drill?: Drill }) {
       <h2>One bad release, three accounts</h2>
       <p>For this drill the council was "hacked": it announced a version 3.1.0 that no longer checks the instant budget, and claimed that nothing had changed. Account B requires an auditor's approval. There was none, so B stayed on 3.0.0 before the bad code ever ran.</p>
       <div className="scrollx">
-        <table className="lanes stack">
+        <table className="lanes cards">
           <thead>
             <tr>
               <th>Account</th>

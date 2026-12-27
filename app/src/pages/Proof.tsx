@@ -63,7 +63,7 @@ export default function Proof({ look, ready }: PageProps) {
         </div>
         <Choice label="Show" options={FILTERS} value={filter} onChange={setFilter} />
         <div className="scrollx">
-          <table className="table stack">
+          <table className="table cards">
             <thead><tr><th>Step</th><th>What was sent</th><th>Outcome</th><th className="num">CPU instructions</th><th>Transaction</th></tr></thead>
             <tbody>
               {ROWS.filter((r) => filter === "all" || (r.expect === "ok") === (filter === "ok")).map((r) => (

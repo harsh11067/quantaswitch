@@ -34,6 +34,7 @@ export default function Firewall({ look, scene, ready, param }: PageProps) {
             <dt>Guard</dt><dd><Id id={d.v4.guard} /></dd>
             <dt>Second reader</dt><dd><Id id={d.v4.witness} /></dd>
           </dl>
+          <p className="small">On this page the second reader is one more key in your browser. The real one is <a href="#/shield">qs-verify</a>, a program of its own for another device.</p>
           <div className="row"><a className="btn line" href="#/build/guard">Add it to an account</a><a className="link" href="#/agents">Hire an agent with it</a></div>
         </section>
       </div>

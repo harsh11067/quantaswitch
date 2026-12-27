@@ -250,7 +250,7 @@ function Ladder() {
       <h2>Each key answers to a colder one</h2>
       <p>The easier a key is to steal, the less it can do that nobody can undo. If your key and your guardians keep overruling each other, the account can't know who is honest. So for 30 days the money can only go to the haven.</p>
       <div className="scrollx">
-        <table className="table stack">
+        <table className="table cards">
           <thead><tr><th>Who</th>{POWERS.map((p) => <th key={p}>{p}</th>)}</tr></thead>
           <tbody>{TIERS.map(([who, ...cells]) => <tr key={who}><th scope="row" className="goldtext">{who}</th>{cells.map((c, i) => <td key={i} data-label={POWERS[i]}>{c}</td>)}</tr>)}</tbody>
         </table>

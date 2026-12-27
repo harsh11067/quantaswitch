@@ -39,6 +39,7 @@ export default function Shield({ look, ready }: PageProps) {
           <h2>Why a second program</h2>
           <p>In February 2025 the signers of Bybit saw a routine transfer on their screens, while their hardware wallets signed something else. If this web page were hacked, it could lie to you in the same way.</p>
           <p>qs-verify shares no code with the app. It decodes each request with two decoders that have to agree, and asks two network operators, who have to agree too. If anything differs, it doesn't sign.</p>
+          <p>It also reads OpenZeppelin's accounts that have the <a href="#/firewall">guard</a>.</p>
           <p className="small">It only helps on another device. Someone who confirms without reading is still fooled.</p>
         </section>
         <section className="panel">
