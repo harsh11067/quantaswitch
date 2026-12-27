@@ -14,7 +14,7 @@
 | Interop vectors: TypeScript ↔ RustCrypto ↔ Soroban host | `vectors/interop.json`, `suite/interop.rs` | ML-DSA 44/65/87, proof of possession, WOTS, signature encoding, OpenZeppelin digests, both canary keys |
 | OpenZeppelin adapter against OpenZeppelin's own account and verifier | `suite/oz.rs`, code in `contracts/tests/oz` | canary trip, thresholds, wrong keys, unusable setups |
 | Compiled wasm, not only native code | `suite/wasm.rs` | factory, address binding, costs |
-| Mutation testing | see below | 2,735 that compile. 2,718 are caught, the other 17 change no answer |
+| Mutation testing | see below | 3,076 that compile. 3,055 are caught, the other 21 change no answer |
 | SDK, sponsor, watchtower, radar, CLI, app | `packages/*/test`, `app/test` | 225 tests pass |
 | Web app in Chromium, production build | `app/e2e`: `story`, `pages`, `scene`, `passkey` | 16 tests pass. Every page is also checked with axe-core and at phone width |
 | Web app on testnet: ceremony, attacks, Q-Day, recovery sheet, passkey, guardians with veto, Radar, canaries, live events, proof | `app/e2e`: `chain`, `live` | 7 tests pass |
