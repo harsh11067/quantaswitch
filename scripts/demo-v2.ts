@@ -263,7 +263,7 @@ async function dispute() {
   const incidents = new IncidentRegistry(v.qs, v2.incidents);
   const args = specs.incidents.funcArgsToScVals("file", { account: hot.id, report }) as xdr.ScVal[];
   await v.refused("57a", "the Ed25519 key files a false incident report", "InsufficientSignature", await hot.sign(v2.incidents, "file", args, v.c));
-  ok("57", "the owner puts the incident on record", await incidents.file(hot, report, v.p));
+  ok("57", "the owner puts the incident on record. A call to another contract needs both keys", await incidents.file(hot, report, v.cp));
 }
 
 /** Rows 49–53: new code for everyone, and two accounts that judge it. */
@@ -363,33 +363,33 @@ async function releases() {
     add({ id, name, expect: "fail", error: r.error, tx: r.hash, explorer: explorer(r.hash) });
   };
 
-  // 3.0.0, the real update that brings the shield to old accounts.
-  const good = meta("3.0.0", "account", { denyToAllow: 0 });
+  // 3.1.0, the real update that brings the shield to old accounts.
+  const good = meta("3.1.0", "account", { denyToAllow: 0 });
   await canary(good);
   const g = await propose(RING.stable, good, true);
   const gs = await schedule(g);
-  ok("49b", "release 3.0.0 is audited, soaked on the canary ring, and scheduled with 14 days' notice", gs.r);
+  ok("49b", "release 3.1.0 is audited, soaked on the canary ring, and scheduled with 14 days' notice", gs.r);
   // The evil one uses the time to soak.
-  const evil = meta("3.1.0-drill", "drill_evil", { denyToAllow: 0 });
+  const evil = meta("3.2.0-drill", "drill_evil", { denyToAllow: 0 });
   await canary(evil);
-  ok("49", "3.0.0 goes live: the followers A and B switch in one ledger, pinned C doesn't", await activate(g, gs.activates));
-  await expect("after 3.0.0", ["3.0.0", "3.0.0", "2.0.0"]);
+  ok("49", "3.1.0 goes live: the followers A and B switch in one ledger, pinned C doesn't", await activate(g, gs.activates));
+  await expect("after 3.1.0", ["3.1.0", "3.1.0", "2.0.0"]);
 
   // The council turned, or was hacked. No auditor signs this one.
   const e = await propose(RING.stable, evil, false);
   const es = await schedule(e);
-  ok("50a", "a hacked council schedules 3.1.0, which drops the instant budget. No auditor approved it", es.r);
+  ok("50a", "a hacked council schedules 3.2.0, which drops the instant budget. No auditor approved it", es.r);
   ok("50", "anyone has the strict account B pin itself in time", await b.pinIfPolicyViolated());
   await refuse("51", "the same on A, whose owner accepts any release", "PolicyNotViolated", a, {
     func: invocation(a.id, "pin_if_policy_violated", []),
     auth: [],
   });
-  ok("50b", "3.1.0 goes live: only A runs it", await activate(e, es.activates));
-  await expect("after 3.1.0", ["3.1.0-drill", "3.0.0", "2.0.0"]);
+  ok("50b", "3.2.0 goes live: only A runs it", await activate(e, es.activates));
+  await expect("after 3.2.0", ["3.2.0-drill", "3.1.0", "2.0.0"]);
 
   const back = await registry.call("rollback", { ring: RING.stable, approvers: [members[0], members[1]] }, await sign([0, 1]));
-  ok("52", "two council members roll back: A is on 3.0.0 again, at once", back);
-  await expect("after the rollback", ["3.0.0", "3.0.0", "2.0.0"]);
+  ok("52", "two council members roll back: A is on 3.1.0 again, at once", back);
+  await expect("after the rollback", ["3.1.0", "3.1.0", "2.0.0"]);
   const revoked = await registry.call("revoke", { hash: evil.wasm_hash, approvers: members }, await sign([0, 1, 2]));
   ok("53a", "the full council revokes the evil code for good", revoked);
   const to: Change = { tag: "UnpinTo", values: [evil.wasm_hash] };

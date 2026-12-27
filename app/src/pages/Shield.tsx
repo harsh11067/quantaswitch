@@ -9,10 +9,10 @@ import { Choice, Copy, Page, type PageProps } from "./Page.tsx";
 
 const RULES = [
   ["Known addresses", "Money leaves at once only to addresses you have paid before. A first payment waits a day in public, however small, and the Ed25519 key alone can't make one at all.", "coincheck"],
-  ["Results, not calls", "To use another contract you sign what may leave and what must arrive. The account compares its real balances afterwards and undoes everything if they are wrong.", "redpill"],
+  ["Results, not calls", "To use another contract you sign what may leave and what must arrive. The account compares its real balances afterwards and undoes everything if they are wrong. The first use of any contract waits in public.", "redpill"],
   ["No allowances", "No key can sign an approval. Through the queue only trusted addresses get one, for a week at most.", "drainer"],
   ["A second reader", "For anything dangerous, a separate program on another device has to decode the request itself and sign too.", "bybit"],
-  ["The breaker", "When much of a day's budget leaves, or many payments in an hour, the account freezes itself. No server has to be awake for that.", "binance"],
+  ["The breaker", "When much of a day's budget leaves, in all tokens together, or many payments in a day, the account freezes itself. No server has to be awake for that.", "binance"],
   ["A soft landing", "If someone talks your guardians into a new key, the money goes to your haven first. The new key can't loosen anything for 30 days.", "ronin"],
   ["Mandates and traps", "An agent gets a key for one purpose, with small limits. Beside it lies a key that nobody should use. Whoever does ends all hot keys.", "agent"],
 ] as const;

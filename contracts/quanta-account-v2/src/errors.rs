@@ -82,4 +82,7 @@ pub enum QuantaError {
     OnProbation = 67,
     /// A guardian's code is no longer the code that was agreed to.
     GuardianChanged = 68,
+    /// This function has never been called from here, or its contract has got
+    /// other code since. The first time waits in public.
+    FirstUse = 69,
 }

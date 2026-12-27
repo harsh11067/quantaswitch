@@ -22,6 +22,12 @@ test("a thief with both keys gets nothing, and the owner carries on", async ({ p
     await expect(robbery.locator(".turns > li")).toHaveCount(before + 1, { timeout: 90_000 });
     await expect(robbery.locator(".turns > li").first()).toContainText("Refused on chain.");
   }
+  // A market that the owner has used before won't work for the thief either.
+  const before = await robbery.locator(".turns > li").count();
+  await press(page, "Go through a market");
+  await expect(robbery.locator(".turns > li")).toHaveCount(before + 3, { timeout: 200_000 });
+  await expect(robbery.locator(".turns > li").first()).toContainText("somebody new");
+  await expect(robbery.locator(".turns > li").nth(1)).not.toContainText("Refused");
   await expect(robbery.getByTestId("stolen")).toContainText("0");
   await press(page, "Pay the landlord 10 XLM");
   await expect(robbery.locator(".turns > li").first()).toContainText("the landlord", { timeout: 90_000 });

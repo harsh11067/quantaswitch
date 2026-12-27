@@ -233,31 +233,42 @@ impl AssetPassport {
         if token == native(&env) {
             return Class::Verified;
         }
-        if let Some(r) = record(&env, &token) {
-            match judge(&env, &r) {
-                Class::Unknown if !r.verified_once && classic(&token) => {}
+        let record = record(&env, &token);
+        if let Some(r) = &record {
+            match judge(&env, r) {
+                // Undecided, so its ticker counts: one attester alone can't
+                // cover for a fake.
+                Class::Unknown if !r.verified_once => {}
                 clear => return clear,
             }
-        } else if !classic(&token) {
-            return Class::Other;
         }
-        match SymbolClient::new(&env, &token).try_symbol() {
-            Ok(Ok(s)) => {
-                let mut raw = [0u8; MAX_CODE];
-                let n = s.len() as usize;
-                if n > MAX_CODE {
-                    return Class::Unknown;
-                }
-                s.copy_into_slice(&mut raw[..n]);
-                let key = Key::Ticker(BytesN::from_array(&env, &fold(&raw[..n])));
-                if env.storage().persistent().has(&key) {
-                    Class::Lookalike
-                } else {
-                    Class::Unknown
-                }
-            }
-            // It is being called right now, for example.
-            _ => Class::Unknown,
+        let undecided = if classic(&token) || record.is_some() {
+            Class::Unknown
+        } else {
+            Class::Other
+        };
+        if token.executable().is_none_or(|e| e == Executable::Account) {
+            // Asking an account for its ticker would stop the caller, too.
+            return undecided;
+        }
+        let Ok(Ok(s)) = SymbolClient::new(&env, &token).try_symbol() else {
+            // A pool, a wallet, a market. Or a classic asset that is being
+            // called right now.
+            return undecided;
+        };
+        let mut raw = [0u8; MAX_CODE];
+        let n = s.len() as usize;
+        if n > MAX_CODE {
+            return Class::Unknown;
+        }
+        s.copy_into_slice(&mut raw[..n]);
+        let key = Key::Ticker(BytesN::from_array(&env, &fold(&raw[..n])));
+        // No classic asset can have a ticker outside ASCII, and a Cyrillic С
+        // looks like any other C.
+        if !raw.is_ascii() || env.storage().persistent().has(&key) {
+            Class::Lookalike
+        } else {
+            undecided
         }
     }
 

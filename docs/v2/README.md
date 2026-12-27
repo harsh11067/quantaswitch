@@ -10,9 +10,8 @@ These are the design documents of version 2, written before the code. This page 
 | [ARCHITECTURE-V2](./ARCHITECTURE-V2.md) | Types, storage and functions as planned |
 | [THREAT-MODEL-V2](./THREAT-MODEL-V2.md) | Attackers, threats and invariants |
 | [STELLAR-INTEGRATIONS](./STELLAR-INTEGRATIONS.md) | Every CAP and SEP considered |
-| [TESTS-V2](./TESTS-V2.md), [PLAN-V2](./PLAN-V2.md) | The test plan and the order of work |
+| [TESTS-V2](./TESTS-V2.md) | The test plan |
 | [SEP-DRAFT](./SEP-DRAFT-compromise-attestation.md) | A proposed standard for reporting a theft on chain. Not submitted anywhere yet |
-| [TEACH-V2](./TEACH-V2.md) | The ideas from first principles |
 
 ## What is built, and runs on testnet
 
@@ -23,7 +22,7 @@ These are the design documents of version 2, written before the code. This page 
 | Release registry on CAP-85: council of post-quantum accounts, soak, notice, rollback, revocation | `contracts/release-registry` |
 | Accounts that pin themselves when a release breaks their rules | `pin_if_policy_violated` |
 | On-chain theft reports that a stolen Ed25519 key can't file | `contracts/incident-registry` |
-| Differential Authorization Replay: the same 19,696 requests put to the old and the new code | `tools/dar`, `scripts/release-dossier.sh`, `releases/` |
+| Differential Authorization Replay: the same 21,336 requests put to the old and the new code | `tools/dar`, `scripts/release-dossier.sh`, `releases/` |
 | Sentinel: fixed rules that freeze, rescue or pin | `packages/watchtower` |
 | Two-key mode: an unknown address gets money only if two different keys agree | `contracts/quanta-account-v2`, `Change::TwoKeys`, `confirm` |
 | Lifeboat for ordinary accounts, not in the plan | `contracts/lifeboat`, [LIFEBOAT.md](../LIFEBOAT.md) |

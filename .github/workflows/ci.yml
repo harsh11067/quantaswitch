@@ -21,7 +21,7 @@ jobs:
       - run: stellar contract build --out-dir target/wasm
       - run: scripts/build-drill.sh
       - run: cargo clippy --all-targets -- -D warnings
-      - run: cargo test -p qs-verify
+      - run: cargo test -p qs-verify -p call-names
       - run: cargo test -p quanta-tests
         env:
           PROPTEST_CASES: 256
@@ -42,7 +42,7 @@ jobs:
       - name: Interop vectors are up to date
         run: npx tsx scripts/gen-vectors.ts && npx tsx scripts/gen-witness-vectors.ts && npx tsx scripts/gen-kernel-vectors.ts && git diff --exit-code vectors
       - name: Generated docs match proof.json
-        run: npm run docs:render && git diff --exit-code README.md docs/PROOF.md docs/BENCHMARKS.md docs/v3/REPLAY-LAB.md
+        run: npm run docs:render && git diff --exit-code README.md docs/PROOF.md docs/BENCHMARKS.md docs/CLAIMS.md docs/v3/REPLAY-LAB.md
   app:
     runs-on: ubuntu-24.04
     env:

@@ -1,5 +1,6 @@
 //! Adversarial suite for the QuantaSwitch contracts. See `docs/TESTING.md`.
 mod arming;
+
 mod breakglass;
 mod canary;
 mod guard;
@@ -24,6 +25,7 @@ mod second_reader;
 mod shield;
 mod shield_invariants;
 mod two_keys;
+mod value;
 mod vault;
 mod wasm;
 

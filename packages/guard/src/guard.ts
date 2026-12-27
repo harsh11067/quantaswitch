@@ -2,6 +2,7 @@
 import {
   type AuthorizedCall, type CallOptions, type ErrorNames, type ForeignSigner, type OzSigner, type PqKey, type QuantaSwitch, type Signer, type TxResult,
   concat, createContract, ozSign, ozSignerScVal, transferArgs, utf8,
+  functionMark, nameMark,
 } from "@quantaswitch/sdk";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { Address, type Keypair, nativeToScVal, scValToNative, xdr } from "@stellar/stellar-sdk";
@@ -86,15 +87,26 @@ export const callScVal = (c: GuardCall): xdr.ScVal =>
 export const callHash = (c: GuardCall) => sha256(callScVal(c).toXdr());
 export const paymentCall = (token: string, from: string, to: string, amount: bigint): GuardCall => ({ contract: token, func: "transfer", args: transferArgs(from, to, amount) });
 
-/** Where the guard keeps whom an account has paid before. */
-export const paidKey = (guard: string, account: string, payee: string): xdr.LedgerKey =>
-  xdr.LedgerKey.contractData(
-    new xdr.LedgerKeyContractData({
-      contract: Address.fromString(guard).toScAddress(),
-      key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Paid"), addr(account), xdr.ScVal.scvBytes(sha256(addr(payee).toXdr()))]),
-      durability: xdr.ContractDataDurability.persistent,
-    }),
-  );
+/**
+ * Whom an account has dealt with, and which functions it has used. The guard
+ * looks here before it refuses somebody or something new.
+ */
+export function dealKeys(guard: string, account: string, { who = [], uses = [] }: { who?: string[]; uses?: [contract: string, func: string][] }): xdr.LedgerKey[] {
+  const key = (name: string, mark: Uint8Array) =>
+    xdr.LedgerKey.contractData(
+      new xdr.LedgerKeyContractData({
+        contract: Address.fromString(guard).toScAddress(),
+        key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(name), addr(account), xdr.ScVal.scvBytes(mark)]),
+        durability: xdr.ContractDataDurability.persistent,
+      }),
+    );
+  // The passport looks what is behind each name. An account has no contract to look at.
+  const accounts = who.map((a) => Address.fromString(a).toScAddress()).flatMap((a) => (a.type === "scAddressTypeAccount" ? [xdr.LedgerKey.account(new xdr.LedgerKeyAccount({ accountId: a.accountId }))] : []));
+  return [...accounts, ...who.flatMap((a) => [key("Paid", nameMark(a)), key("Named", nameMark(a))]), ...uses.map(([contract, func]) => key("Used", functionMark(contract, func)))];
+}
+
+/** `sha256("QSTW" ‖ xdr(account) ‖ secret)`, the tag of a mandate whose key is a trap. */
+export const trapTag = (account: string, secret: Uint8Array): Uint8Array => sha256(concat(utf8("QSTW"), addr(account).toXdr(), secret));
 
 const installType = guardSpecs.guard.getFunc("install").inputs[0]!.type;
 export const installScVal = (i: GuardInstall): xdr.ScVal => guardSpecs.guard.nativeToScVal(i, installType);
@@ -223,7 +235,7 @@ export const DANGER_WORDS: [number, string][] = [
   [FLAG.newPayee, "pays somebody for the first time"],
   [FLAG.large, "is more than may leave at once"],
   [FLAG.allowance, "lets somebody take money later"],
-  [FLAG.calls, "calls a contract you haven't listed"],
+  [FLAG.calls, "uses a contract in a way you never have"],
   [FLAG.control, "changes who controls the account"],
   [FLAG.code, "changes the account's program"],
   [FLAG.asset, "deals with an asset nobody vouches for"],
@@ -235,12 +247,12 @@ export const REFUSALS: Record<string, string> = {
   Signers: "Not enough owners have signed.",
   Frozen: "The account is frozen. Only the haven can be paid.",
   Amount: "The amount makes no sense.",
-  NewPayee: "The first payment to somebody has to be announced.",
+  NewPayee: "It pays or names somebody new. The first time has to be announced.",
   NoBudget: "This token has no daily budget, so it has to be announced.",
   OverBudget: "That is more than may leave today.",
   Allowance: "Letting somebody take money later has to be announced.",
   AllowanceTooLong: "Nobody may take money for longer than a week.",
-  UnknownContract: "This contract isn't on the owner's list.",
+  UnknownContract: "The account has never used this contract in this way, or its code has changed since. The first time has to be announced.",
   UnknownAsset: "Nobody vouches for an asset in this deal.",
   FakeAsset: "An asset in this deal pretends to be another one.",
   Settings: "Changes of the account have to be public first.",

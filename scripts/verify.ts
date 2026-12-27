@@ -107,7 +107,7 @@ for (const n of [1, 2]) {
 const sha256 = (path: string) => createHash("sha256").update(readFileSync(new URL(`../${path}`, import.meta.url))).digest("hex");
 const registry = new ReleaseRegistry(qs, live.release_registry_DRILL!);
 const releases = await Promise.all(Array.from({ length: await registry.count() }, (_, i) => registry.release(i + 1)));
-for (const version of ["3.0.0", "3.1.0-drill"]) {
+for (const version of ["3.1.0", "3.2.0-drill"]) {
   const meta = releases.find((r) => r?.meta.version === version)?.meta;
   const same = meta !== undefined && toHex(meta.dar_report_hash) === sha256(`releases/${version}/dar.json`) && toHex(meta.spec_diff_hash) === sha256(`releases/${version}/interface.diff`);
   check(`release ${version}: the dossier in releases/ has the hashes on chain`, same);

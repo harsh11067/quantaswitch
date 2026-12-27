@@ -20,7 +20,7 @@ use crate::{
 };
 use quanta_shared::Phase;
 use quanta_shared_v2::{Cap, Tier, When, DAY};
-use soroban_sdk::{xdr::ToXdr, Bytes, BytesN, Env, Vec};
+use soroban_sdk::{xdr::ToXdr, Address, Bytes, BytesN, Env, Symbol, Vec};
 
 const MAX_LIST: u32 = 8;
 
@@ -56,7 +56,9 @@ pub fn harmless(env: &Env, cfg: &Config, p: &MandateParams) -> bool {
     !shield::known_only(env)
         || (!p.payees.is_empty()
             && p.payees.iter().all(|a| shield::knows(env, cfg, &a))
-            && p.calls.iter().all(|c| shield::knows(env, cfg, &c.contract)))
+            && p.calls.iter().all(|c| {
+                shield::knows(env, cfg, &c.contract) && shield::familiar(env, &c.contract, &c.func)
+            }))
 }
 
 pub fn give(env: &Env, cfg: &Config, p: MandateParams) -> Result<(), QuantaError> {
@@ -72,10 +74,10 @@ pub fn give(env: &Env, cfg: &Config, p: MandateParams) -> Result<(), QuantaError
         });
         each.push_back(l.each);
     }
-    // What it may call has to be known, or `execute` would refuse it.
-    p.calls
-        .iter()
-        .for_each(|c| shield::learn(env, cfg, &c.contract));
+    let mut code = Vec::new(env);
+    for c in p.calls.iter() {
+        code.push_back(call_names::code(env, &c.contract).ok_or(QuantaError::InvalidConfig)?);
+    }
     let id = state::next_session_id(env);
     let expires_at = env.ledger().timestamp() + p.ttl_secs;
     events::MandateGiven {
@@ -99,7 +101,30 @@ pub fn give(env: &Env, cfg: &Config, p: MandateParams) -> Result<(), QuantaError
     live.push_back(id);
     state::set_live_mandates(env, &live);
     state::set_mandate(env, id, &m);
+    state::set_mandate_code(env, id, &code);
     Ok(())
+}
+
+/// May this mandate's key deal with `who` in a call? Whom the owner knows is
+/// none of its business, unless it may pay anybody the owner may pay. What the
+/// account holds is no secret: the agent may trade for more of it.
+pub fn names(env: &Env, cfg: &Config, m: &Mandate, who: &Address) -> bool {
+    m.payees.contains(who)
+        || m.calls.iter().any(|c| c.contract == *who)
+        || m.limits.iter().any(|l| l.token == *who)
+        || cfg.haven.as_ref() == Some(who)
+        || state::holdings(env).contains(who)
+        || (m.payees.is_empty() && shield::knows(env, cfg, who))
+}
+
+/// May it make this call, with the code that the contract has now?
+pub fn allows(env: &Env, id: u32, m: &Mandate, contract: &Address, func: &Symbol) -> bool {
+    let at = m
+        .calls
+        .iter()
+        .position(|a| a.contract == *contract && a.func == *func);
+    let then = at.and_then(|i| state::mandate_code(env, id).get(i as u32));
+    then.is_some() && then == call_names::code(env, contract)
 }
 
 /// Everything but the signature itself. A refusal says the same for a real
@@ -149,6 +174,9 @@ pub fn admit(
     }
     let mut out = r.spends.clone();
     if let Some(p) = &r.plan {
+        // `execute` goes on where this ends: whom the calls name, and what the
+        // authorizations inside them allow.
+        state::set_acting(env, id, p);
         let allowed = |c: &state::Call| {
             m.calls
                 .iter()

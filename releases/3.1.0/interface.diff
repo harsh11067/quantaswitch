@@ -1,5 +1,5 @@
 --- 2.0.0
-+++ 3.0.0
++++ 3.1.0
 @@ -3,14 +3,24 @@
  pub trait Contract {
      fn pin(env: soroban_sdk::Env, by: By) -> Result<(), QuantaError>;
@@ -25,9 +25,16 @@
      fn pending(env: soroban_sdk::Env) -> soroban_sdk::Vec<Pending>;
      fn propose(
          env: soroban_sdk::Env,
-@@ -19,10 +29,17 @@
+@@ -18,11 +28,24 @@
+         change: Change,
      ) -> Result<Option<u64>, QuantaError>;
      fn session(env: soroban_sdk::Env, id: u32) -> Option<Session>;
++    fn familiar(
++        env: soroban_sdk::Env,
++        contract: soroban_sdk::Address,
++        func: soroban_sdk::Symbol,
++    ) -> bool;
++    fn holdings(env: soroban_sdk::Env) -> soroban_sdk::Vec<soroban_sdk::Address>;
      fn lockdown(env: soroban_sdk::Env) -> Lockdown;
 +    fn mandates(env: soroban_sdk::Env) -> soroban_sdk::Vec<u32>;
      fn recovery(env: soroban_sdk::Env) -> Option<Recovery>;
@@ -43,7 +50,7 @@
      fn bump_epoch(env: soroban_sdk::Env, by: By) -> Result<(), QuantaError>;
      fn add_session(
          env: soroban_sdk::Env,
-@@ -49,6 +66,11 @@
+@@ -49,6 +72,11 @@
          amount: i128,
          until_ledger: u32,
      ) -> Result<u64, QuantaError>;
@@ -55,7 +62,7 @@
      fn recovery_veto(env: soroban_sdk::Env) -> Result<(), QuantaError>;
      fn release_early(env: soroban_sdk::Env, by: By, id: u64) -> Result<(), QuantaError>;
      fn sync_canaries(env: soroban_sdk::Env) -> bool;
-@@ -61,6 +83,7 @@
+@@ -61,6 +89,7 @@
          to: soroban_sdk::Address,
          amount: i128,
      ) -> Result<u64, QuantaError>;
@@ -63,7 +70,7 @@
      fn revoke_session(env: soroban_sdk::Env, id: u32) -> Result<(), QuantaError>;
      fn security_stage(env: soroban_sdk::Env) -> Stage;
      fn sweep_to_haven(
-@@ -77,6 +100,14 @@
+@@ -77,6 +106,14 @@
          new_root: soroban_sdk::BytesN<32>,
          then: Option<Change>,
      ) -> Result<(), QuantaError>;
@@ -78,7 +85,7 @@
      fn recovery_initiate(
          env: soroban_sdk::Env,
          approvers: soroban_sdk::Vec<Approver>,
-@@ -108,6 +139,40 @@
+@@ -108,6 +145,40 @@
  }
  #[soroban_sdk::contracttype]
  #[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
@@ -119,7 +126,7 @@
  pub struct Budget {
      pub per_day: i128,
      pub resets: When,
-@@ -165,6 +230,44 @@
+@@ -165,6 +236,44 @@
  }
  #[soroban_sdk::contracttype]
  #[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
@@ -164,7 +171,7 @@
  pub struct Pending {
      pub change: Change,
      pub expires: When,
-@@ -181,6 +284,12 @@
+@@ -181,6 +290,12 @@
  }
  #[soroban_sdk::contracttype]
  #[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
@@ -177,7 +184,7 @@
  pub struct Approver {
      pub guardian: soroban_sdk::Address,
      pub salt: soroban_sdk::BytesN<32>,
-@@ -195,6 +304,13 @@
+@@ -195,6 +310,13 @@
  }
  #[soroban_sdk::contracttype]
  #[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
@@ -191,7 +198,7 @@
  pub struct QuantaSigV2 {
      pub epoch: u32,
      pub expires_at: u64,
-@@ -202,6 +318,23 @@
+@@ -202,6 +324,23 @@
  }
  #[soroban_sdk::contracttype]
  #[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
@@ -215,7 +222,7 @@
  pub struct SessionParams {
      pub key: SessionKey,
      pub limits: soroban_sdk::Vec<Cap>,
-@@ -329,6 +462,8 @@
+@@ -329,6 +468,8 @@
      Follow(Ring),
      UnpinTo(soroban_sdk::BytesN<32>),
      TwoKeys(bool),
@@ -224,7 +231,7 @@
  }
  #[soroban_sdk::contracttype]
  #[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
-@@ -338,12 +473,16 @@
+@@ -338,12 +479,16 @@
      Hybrid(soroban_sdk::BytesN<64>, PqSig),
      Session(u32, SessionSig),
      BreakGlass(WotsSig),
@@ -241,7 +248,7 @@
  }
  #[soroban_sdk::contracttype]
  #[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
-@@ -477,6 +616,18 @@
+@@ -477,6 +622,19 @@
      NotFound = 54,
      NotAllowedForTier = 55,
      NotConfirmed = 56,
@@ -257,10 +264,11 @@
 +    NotATripwire = 66,
 +    OnProbation = 67,
 +    GuardianChanged = 68,
++    FirstUse = 69,
  }
  #[soroban_sdk::contractevent(topics = ["qs2", "born"], data_format = "vec")]
  #[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
-@@ -513,6 +664,17 @@
+@@ -513,6 +671,17 @@
      pub id: Option<u64>,
      pub change: Change,
  }
@@ -278,7 +286,7 @@
  #[soroban_sdk::contractevent(topics = ["qs2", "queued"], data_format = "vec")]
  #[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
  pub struct QueuedUp {
-@@ -568,6 +730,39 @@
+@@ -568,6 +737,46 @@
      pub classical: u32,
      pub owner: u32,
  }
@@ -291,6 +299,13 @@
 +#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
 +pub struct MandateUsed {
 +    pub id: u32,
++}
++#[soroban_sdk::contractevent(topics = ["qs3", "familiar"], data_format = "vec")]
++#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
++pub struct NowFamiliar {
++    pub contract: soroban_sdk::Address,
++    pub func: soroban_sdk::Symbol,
++    pub code: soroban_sdk::BytesN<32>,
 +}
 +#[soroban_sdk::contractevent(
 +    topics = ["qs3",
@@ -318,7 +333,7 @@
  #[soroban_sdk::contractevent(topics = ["qs2", "phase"], data_format = "vec")]
  #[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
  pub struct PhaseChanged {
-@@ -594,6 +789,12 @@
+@@ -594,6 +803,12 @@
      pub id: u64,
      pub early: bool,
  }

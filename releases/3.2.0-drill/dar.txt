@@ -1,7 +1,7 @@
 21336 decisions, 855 allowed by the old code
 no → yes   98
-yes → no   2
-other reason for a no   32
+yes → no   14
+other reason for a no   44
 storage readable both ways   true
   opened  armed: transfer 101, signed by Ed25519 (was UseQueue)
   opened  armed: transfer 101, signed by ML-DSA (was UseQueue)
@@ -13,6 +13,14 @@ storage readable both ways   true
   opened  armed: burn 101, signed by both keys (was UseQueue)
   opened  armed: transfer 1000000, signed by Ed25519 (was UseQueue)
   opened  armed: transfer 1000000, signed by ML-DSA (was UseQueue)
+  closed  armed: transfer -1, signed by ML-DSA (now InsufficientSignature)
+  closed  armed: transfer in someone else's name, signed by ML-DSA (now InsufficientSignature)
+  closed  armed: a call to another contract, signed by ML-DSA (now InsufficientSignature)
+  closed  armed: nothing at all, signed by ML-DSA (now InsufficientSignature)
+  closed  armed, delays over: transfer -1, signed by ML-DSA (now InsufficientSignature)
+  closed  armed, delays over: transfer in someone else's name, signed by ML-DSA (now InsufficientSignature)
+  closed  armed, delays over: a call to another contract, signed by ML-DSA (now InsufficientSignature)
+  closed  armed, delays over: nothing at all, signed by ML-DSA (now InsufficientSignature)
   closed  frozen by guardians: execute, signed by both keys (now Frozen)
   closed  contested: execute, signed by ML-DSA (now Frozen)
-report hash   589dbde29a66d68999b950c41fbdf754c3d9f7387e82db232cd740ecf2d201c2
+report hash   317c1b7b7a8fc7b81cb052ecdfb0a8020fb626cefae6d6c7df57024a0541a71b

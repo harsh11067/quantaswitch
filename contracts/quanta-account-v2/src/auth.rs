@@ -3,12 +3,15 @@
 //!
 //! |                | Direct spend | Queue, cancel, freeze… | Other call | Configuration |
 //! |----------------|--------------|------------------------|------------|---------------|
-//! | Armed          | C, S, P, C+P | C, P, C+P              | P, C+P     | C+P           |
+//! | Armed          | C, S, P, C+P | C, P, C+P              | C+P ²      | C+P           |
 //! | Hybrid         | S, C+P       | P, C+P ¹               | C+P        | C+P           |
 //! | PostQuantum    | S*, P        | P                      | P          | P             |
 //! | + Lockdown     | S*, P, C+P   | P, C+P                 | P, C+P     | P, C+P        |
 //!
 //! `S*`: ML-DSA sessions only. ¹ P alone can only protect; queueing takes both.
+//! ² No budget sees what a contract pays out of its own books, so one stolen key
+//! must not be enough for that. An `approve` is charged to the budget, so there
+//! P is enough.
 //! Whoever queues or confirms as `By::Classical` needs C, in every phase.
 //! Break-glass (B) authorizes exactly one call to `breakglass_rotate`, and
 //! nothing else authorizes that call.
@@ -119,7 +122,7 @@ impl CustomAccountInterface for QuantaAccountV2 {
                 }
                 let allowed = match cfg.phase {
                     Phase::PostQuantum => true,
-                    Phase::Armed if !request.configures => true,
+                    Phase::Armed if !request.configures && !request.bare => true,
                     Phase::Hybrid if request.only_protects() => true,
                     // Dropping the Ed25519 requirement needs positive evidence.
                     _ => lockdown::effective(&env, &cfg) != Lockdown::None,
@@ -447,8 +450,7 @@ fn spend(env: &Env, cfg: &Config, request: &Request, mandate: bool) -> Result<()
     state::set_budgets(env, &list);
     // An agent may pay often. Its own limits are what keeps it small.
     let payments = if mandate { 0 } else { request.spends.len() };
-    shield::watch(env, cfg, &list, payments);
-    Ok(())
+    shield::watch(env, cfg, &list, payments)
 }
 
 fn session(

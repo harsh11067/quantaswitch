@@ -3,7 +3,25 @@
 
 use crate::{read::arg, types::*};
 use policy_kernel::{Clock, Window};
-use soroban_sdk::{symbol_short, Address, Env, MuxedAddress};
+use soroban_sdk::{symbol_short, xdr::ToXdr, Address, Bytes, BytesN, Env, MuxedAddress, Vec};
+
+/// What each function's contract runs now. `None` if one of them isn't there.
+pub fn code(env: &Env, m: &Mandate) -> Option<Vec<BytesN<32>>> {
+    let mut out = Vec::new(env);
+    for f in m.functions.iter() {
+        out.push_back(call_names::code(env, &f.contract)?);
+    }
+    Some(out)
+}
+
+/// Bound to the account, or a tag copied from another one could be opened with
+/// that one's secret.
+pub fn tag(env: &Env, account: &Address, secret: &Bytes) -> BytesN<32> {
+    let mut b = Bytes::from_slice(env, b"QSTW");
+    b.append(&account.clone().to_xdr(env));
+    b.append(secret);
+    env.crypto().sha256(&b).to_bytes()
+}
 
 pub fn sound(env: &Env, account: &Address, m: &Mandate) -> bool {
     m.per_call > 0
@@ -15,7 +33,7 @@ pub fn sound(env: &Env, account: &Address, m: &Mandate) -> bool {
         && !m
             .functions
             .iter()
-            .any(|f| f.contract == env.current_contract_address() || f.contract == *account)
+            .any(|f| [&env.current_contract_address(), account, &m.token].contains(&&f.contract))
 }
 
 /// Checks the call, and counts what it spends.
@@ -56,12 +74,16 @@ pub fn admit(
         };
         used.payments += 1;
         used.total = used.total.saturating_add(amount);
-    } else if !m
-        .functions
-        .iter()
-        .any(|f| f.contract == call.contract && f.func == call.func)
-    {
-        return Err(GuardError::MandateCall);
+    } else {
+        let at = m
+            .functions
+            .iter()
+            .position(|f| f.contract == call.contract && f.func == call.func)
+            .ok_or(GuardError::MandateCall)?;
+        // Upgraded since: what the owner agreed to isn't there any more.
+        if used.code.get(at as u32) != call_names::code(env, &call.contract) {
+            return Err(GuardError::MandateCall);
+        }
     }
     used.last = now.secs;
     rule.used.set(0, used);

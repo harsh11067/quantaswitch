@@ -7,6 +7,8 @@
 //! * the first payment to an address waits in public, however small;
 //! * other contracts are only called through [`crate::execute`], where the
 //!   account checks its own balances afterwards;
+//! * a call that names a stranger waits in public as well, and so does the first
+//!   call of every function, and of everything after an upgrade;
 //! * dangerous requests also need the word of a second, separately built
 //!   program that decoded the request itself;
 //! * and it freezes itself when too much leaves at once.
@@ -19,7 +21,7 @@ use crate::{
 };
 use quanta_shared::PqKeyRef;
 use quanta_shared_v2::{GuardianSet, When};
-use soroban_sdk::{Address, Bytes, BytesN, Env, Executable, Vec};
+use soroban_sdk::{Address, Bytes, BytesN, Env, Executable, Symbol, Vec};
 
 /// FIPS 204 context of the verifier. Its signatures are worthless as the
 /// owner's, and the other way round.
@@ -49,6 +51,36 @@ pub fn learn(env: &Env, cfg: &Config, who: &Address) {
         let who = who.clone();
         events::NowKnown { who, number: None }.publish(env);
     }
+}
+
+/// Somebody or something that a plan has named, but not paid.
+pub fn learn_name(env: &Env, mark: &BytesN<32>) {
+    if known_only(env) && !state::named(env, mark) {
+        state::set_named(env, mark);
+    }
+}
+
+/// The function `func` was called in public, by the code that is there now.
+pub fn learn_use(env: &Env, contract: &Address, func: &Symbol) {
+    if !known_only(env) || familiar(env, contract, func) {
+        return;
+    }
+    if let Some(code) = call_names::code(env, contract) {
+        state::set_used(env, &call_names::function(env, contract, func), &code);
+        let (contract, func) = (contract.clone(), func.clone());
+        events::NowFamiliar {
+            contract,
+            func,
+            code,
+        }
+        .publish(env);
+    }
+}
+
+/// Has this function been called before, and is its code still the same?
+pub fn familiar(env: &Env, contract: &Address, func: &Symbol) -> bool {
+    let then = state::used(env, &call_names::function(env, contract, func));
+    then.is_some() && then == call_names::code(env, contract)
 }
 
 pub fn learn_id(env: &Env, who: &Address, id: u64) {
@@ -140,25 +172,46 @@ pub fn witnessed(
 
 // ---- the breaker ------------------------------------------------------------
 
-/// Called after money was allowed to leave. The payment that trips it still
-/// goes through: a refused one would be rolled back, and the freeze with it.
-pub fn watch(env: &Env, cfg: &Config, budgets: &Vec<Budget>, payments: u32) {
-    let Some(s) = state::shield(env) else { return };
+/// Hundredths of a percent of today's budgets that are used, added up.
+pub fn used(env: &Env, budgets: &Vec<Budget>) -> u32 {
+    let one = |b: Budget| match b.resets.reached(env) {
+        true => 0,
+        false => policy_kernel::used(b.spent, b.per_day),
+    };
+    budgets
+        .iter()
+        .fold(0u32, |sum, b| sum.saturating_add(one(b)))
+}
+
+/// Called after money was allowed to leave. All tokens together stay within one
+/// line. The payment that comes near it trips the breaker and still goes
+/// through: a refused one would be rolled back, and the freeze with it.
+pub fn watch(
+    env: &Env,
+    cfg: &Config,
+    budgets: &Vec<Budget>,
+    payments: u32,
+) -> Result<(), QuantaError> {
+    let Some(s) = state::shield(env) else {
+        return Ok(());
+    };
     if s.trip_percent == 0 && s.trip_count == 0 {
-        return;
+        return Ok(());
+    }
+    let all = used(env, budgets);
+    if s.trip_percent > 0 && all > 100 * s.trip_percent {
+        return Err(QuantaError::UseQueue);
     }
     let mut b = state::breaker(env);
     if b.resets.reached(env) {
         b.payments = 0;
-        b.resets = When::after(env, cfg.hour());
+        b.resets = When::after(env, cfg.days(1));
     }
     b.payments = b.payments.saturating_add(payments);
-    let low = |x: &Budget| {
-        !x.resets.reached(env)
-            && x.spent.saturating_mul(100) >= x.per_day.saturating_mul(s.trip_percent as i128)
-    };
-    let token = (s.trip_percent > 0)
-        .then(|| budgets.iter().find(low).map(|x| x.token))
+    // The one that most has left of.
+    let share = |x: &Budget| used(env, &Vec::from_array(env, [x.clone()]));
+    let token = (s.trip_percent > 0 && all >= 90 * s.trip_percent)
+        .then(|| budgets.iter().max_by_key(share).map(|x| x.token))
         .flatten();
     if token.is_some() || (s.trip_count > 0 && b.payments >= s.trip_count) {
         b.until = When::after(env, cfg.days(1));
@@ -170,6 +223,7 @@ pub fn watch(env: &Env, cfg: &Config, budgets: &Vec<Budget>, payments: u32) {
         .publish(env);
     }
     state::set_breaker(env, &b);
+    Ok(())
 }
 
 pub fn tripped(env: &Env) -> bool {

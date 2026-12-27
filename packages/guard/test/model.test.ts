@@ -20,7 +20,7 @@ test("the traffic reaches every answer", () => {
   const seen = new Set<string>();
   for (let n = 0; n < 50_000; n++) {
     const i = request(d);
-    for (const a of [decide(i), announce(i)]) seen.add(a.is === "yes" ? `yes ${+a.usesNotice}${+a.learnsPayee}${+a.trips}` : line(a));
+    for (const a of [decide(i), announce(i)]) seen.add(a.is === "yes" ? `yes ${+a.usesNotice}${+a.learns}${+a.trips}` : line(a));
   }
   expect([...seen].filter((s) => s.startsWith("no")).length).toBe(9);
   expect([...seen].filter((s) => s.startsWith("wait")).length).toBe(8);

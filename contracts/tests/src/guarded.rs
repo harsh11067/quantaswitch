@@ -392,6 +392,37 @@ impl Guarded {
         self.call(0, keys, &self.acct, func, args, &[])
     }
 
+    /// As if the account had called this function before, in public. That it
+    /// really gets there that way is tested by itself.
+    pub fn familiar(&self, contract: &Address, func: &str) {
+        let env = &self.w.env;
+        let f = call_names::function(env, contract, &Symbol::new(env, func));
+        let code = call_names::code(env, contract).unwrap();
+        env.as_contract(&self.guard, || {
+            env.storage()
+                .persistent()
+                .set(&quanta_guard::Key::Used(self.acct.clone(), f), &code)
+        });
+    }
+
+    /// As if it had named these before.
+    pub fn names(&self, all: &[Val]) {
+        let env = &self.w.env;
+        let marks: StdVec<_> = all.iter().map(|v| call_names::mark(env, v)).collect();
+        env.as_contract(&self.guard, || {
+            for m in marks {
+                let key = quanta_guard::Key::Named(self.acct.clone(), m);
+                env.storage().persistent().set(&key, &());
+            }
+        });
+    }
+
+    /// What opens the trap of `mandate()`.
+    pub fn secret_tag(&self, secret: &[u8]) -> BytesN<32> {
+        let xdr = to_vec(&self.acct.clone().to_xdr(&self.w.env));
+        BytesN::from_array(&self.w.env, &sha256(&[b"QSTW", &xdr, secret]))
+    }
+
     pub fn mandate(&self) -> Mandate {
         let env = &self.w.env;
         Mandate {
@@ -402,7 +433,7 @@ impl Guarded {
             functions: vec![env],
             until: env.ledger().timestamp() + 90 * DAY,
             purpose: BytesN::from_array(env, &[1; 32]),
-            tag: BytesN::from_array(env, &sha256(&[b"secret"])),
+            tag: self.secret_tag(b"secret"),
         }
     }
     pub fn rule_args(&self, signers: Vec<Signer>, install: Install) -> Vec<Val> {

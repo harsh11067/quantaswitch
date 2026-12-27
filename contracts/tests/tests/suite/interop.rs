@@ -11,7 +11,7 @@ use serde_json::Value;
 use soroban_sdk::{
     testutils::Ledger as _,
     xdr::{Limits, ReadXdr, ScVal},
-    Address, Bytes, BytesN, Env, TryFromVal,
+    Address, Bytes, BytesN, Env, Symbol, TryFromVal,
 };
 
 fn vectors() -> Value {
@@ -181,5 +181,26 @@ fn rescue_messages_match_the_sdk() {
         ("guardians", By::Guardians(list)),
     ] {
         assert_eq!(By::try_from_val(&env, &scval(&v["by"][name])).unwrap(), by);
+    }
+}
+
+#[test]
+fn names_and_traps_match_the_sdk() {
+    let v = &vectors()["names"];
+    let env = Env::default();
+    let addr = |v: &Value| Address::from_str(&env, v.as_str().unwrap());
+    for m in v["marks"].as_array().unwrap() {
+        let mark = call_names::mark(&env, &addr(&m["who"]).to_val());
+        assert_eq!(mark.to_array(), arr(&m["mark"]));
+    }
+    for f in v["functions"].as_array().unwrap() {
+        let func = Symbol::new(&env, f["func"].as_str().unwrap());
+        let mark = call_names::function(&env, &addr(&f["contract"]), &func);
+        assert_eq!(mark.to_array(), arr(&f["mark"]));
+    }
+    for t in v["traps"].as_array().unwrap() {
+        let secret = Bytes::from_slice(&env, &bytes(&t["secret"]));
+        let tag = quanta_guard::trap_tag(&env, &addr(&t["account"]), &secret);
+        assert_eq!(tag.to_array(), arr(&t["tag"]));
     }
 }

@@ -51,6 +51,7 @@ fn request(d: &mut Dice) -> Input {
         },
         2 => Act::Call {
             listed: d.yes(),
+            stranger: d.yes(),
             asset: d.pick(&[Asset::Fine, Asset::Unknown, Asset::Fake]),
         },
         3 => Act::Settings {
@@ -64,7 +65,7 @@ fn request(d: &mut Dice) -> Input {
     let rules = Rules {
         known_only: d.yes(),
         verified_only: d.yes(),
-        trip_percent: d.pick(&[0, 50, 100]),
+        trip_percent: d.pick(&[0, 50, 80, 100]),
         trip_count: d.pick(&[0, 3]),
         witness: d.pick(&[0, 1, 18, 127]),
         day: d.pick(&[10, 25, 86_400]),
@@ -79,6 +80,7 @@ fn request(d: &mut Dice) -> Input {
         spent: d.pick(&SPENT),
         resets: moment(d),
     });
+    let others = d.pick(&[0, 0, 1, 3_334, 7_300, 9_500, 20_000]);
     let breaker = Breaker {
         payments: d.roll(4) as u32,
         resets: moment(d),
@@ -94,6 +96,7 @@ fn request(d: &mut Dice) -> Input {
         signed,
         act,
         window,
+        others,
         breaker,
         announced: d.roll(3) == 0,
     }
@@ -117,7 +120,7 @@ fn line(v: Verdict) -> String {
                 m(b.resets),
                 m(b.until),
                 e.uses_notice as u8,
-                e.learns_payee as u8,
+                e.learns as u8,
                 e.trips as u8
             )
         }
@@ -257,7 +260,8 @@ proptest! {
     #[test]
     fn no_day_lets_out_more_than_the_budget(
         moves in proptest::collection::vec((0u64..70, 1i128..80), 1..80),
-        percent in prop_oneof![Just(0u32), Just(50), Just(100)],
+        percent in prop_oneof![Just(0u32), Just(50), Just(80), Just(100)],
+        others in 0u32..4_000,
     ) {
         const DAY: u64 = 100;
         let mut now = NOW;
@@ -272,12 +276,20 @@ proptest! {
                 rules: Rules { known_only: false, verified_only: false, trip_percent: percent, trip_count: 0, witness: 0, day: DAY },
                 signed: Signed { owners: 1, needed: 1, witness: None },
                 act: Act::Pay { amount, payee: Payee::New },
-                window: Some(w), breaker: b, announced: false,
+                window: Some(w), others, breaker: b, announced: false,
             };
             if let Verdict::Yes(e) = decide(&i) {
                 (w, b) = (e.window.unwrap(), e.breaker);
                 out.push((now.secs, amount));
-                prop_assert_eq!(e.trips, percent > 0 && w.spent >= percent as i128);
+                let all = w.spent * 100 + others as i128;
+                if percent > 0 {
+                    // Never past the line, not even with the payment that trips.
+                    prop_assert!(all <= percent as i128 * 100);
+                    prop_assert!(all < percent as i128 * 90 || e.trips);
+                    prop_assert!(!e.trips || all + 100 > percent as i128 * 90);
+                } else {
+                    prop_assert!(!e.trips);
+                }
             }
         }
         // Windows start with a payment, so any stretch of a day touches two at
@@ -285,6 +297,48 @@ proptest! {
         for (at, _) in &out {
             let sum: i128 = out.iter().filter(|(t, _)| (*at..at + DAY).contains(t)).map(|x| x.1).sum();
             prop_assert!(sum <= 200, "{sum} in a day");
+        }
+    }
+
+    /// A thief with every key and eight budgets: all of it together stays below
+    /// one line, and after it nothing moves.
+    #[test]
+    fn eight_budgets_have_one_line(
+        moves in proptest::collection::vec((0usize..8, 1i128..1_000), 1..60),
+        percent in 10u32..=100,
+    ) {
+        let limits = [1i128, 7, 100, 333, 1_000, 9_999, 50_000, 1 << 90];
+        let mut windows = limits.map(|l| Window::open(l, NOW, 86_400));
+        let mut b = Breaker::NEW;
+        for (at, amount) in moves {
+            let share = |w: &Window| used(w.spent, w.limit);
+            let others = windows.iter().enumerate().filter(|x| x.0 != at).map(|x| share(x.1)).sum();
+            let i = Input {
+                now: NOW,
+                rules: Rules { known_only: false, verified_only: false, trip_percent: percent, trip_count: 0, witness: 0, day: 86_400 },
+                signed: Signed { owners: 1, needed: 1, witness: None },
+                act: Act::Pay { amount, payee: Payee::Known },
+                window: Some(windows[at]), others, breaker: b, announced: false,
+            };
+            let was = b.frozen(NOW);
+            if let Verdict::Yes(e) = decide(&i) {
+                prop_assert!(!was);
+                (windows[at], b) = (e.window.unwrap(), e.breaker);
+                let all: u32 = windows.iter().map(share).sum();
+                prop_assert!(all <= percent * 100, "{all}");
+                // Shares are rounded up, so one step may be missing.
+                prop_assert!(all <= percent * 90 || e.trips);
+            }
+        }
+    }
+
+    /// Whatever a contract pays out of its own books, a stranger gets nothing of
+    /// it at once.
+    #[test]
+    fn a_call_reaches_no_stranger_at_once(i in requests()) {
+        if let (Verdict::Yes(e), Act::Call { stranger, listed, .. }) = (decide(&i), i.act) {
+            prop_assert!(e.uses_notice || (listed && !stranger));
+            prop_assert_eq!(e.learns, i.announced && (stranger || !listed));
         }
     }
 

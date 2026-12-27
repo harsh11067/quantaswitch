@@ -101,8 +101,9 @@ describe("addresses", () => {
   });
   it("and everything else a check may read have storage keys of their own", () => {
     const g = Keypair.random().publicKey();
-    const all = rescueKeys(v.account, { paid: [g], numbers: [[g, 7n]], plans: [3n], mandates: [1] }).map((k) => k.toXdr("base64"));
-    expect(new Set(all).size).toBe(6);
+    const all = rescueKeys(v.account, { paid: [g], numbers: [[g, 7n]], plans: [3n], mandates: [1], uses: [[v.account, "swap"]] }).map((k) => k.toXdr("base64"));
+    // Whoever may have been paid may also have been named only.
+    expect(new Set(all).size).toBe(8);
     expect(rescueKeys(v.account).map((k) => k.toXdr("base64"))).toEqual(all.slice(0, 2));
   });
 });

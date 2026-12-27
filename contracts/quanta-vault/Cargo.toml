@@ -11,4 +11,5 @@ doctest = false
 
 [dependencies]
 soroban-sdk = { workspace = true }
+call-names = { path = "../call-names" }
 policy-kernel = { path = "../policy-kernel" }

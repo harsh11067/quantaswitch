@@ -37,7 +37,7 @@ export function request(d: Dice): Input {
   const acts: (() => Act)[] = [
     () => ({ is: "pay", amount: d.pick(AMOUNTS), payee: d.pick(["haven", "known", "new"] as const) }),
     () => ({ is: "allow", amount: d.pick(AMOUNTS), ledgers: d.pick([0, 1, 120_960, 120_961]) }),
-    () => ({ is: "call", listed: d.yes(), asset: d.pick(["fine", "unknown", "fake"] as const) }),
+    () => ({ is: "call", listed: d.yes(), stranger: d.yes(), asset: d.pick(["fine", "unknown", "fake"] as const) }),
     () => ({ is: "settings", stricter: d.yes(), code: d.yes(), attested: d.yes() }),
     () => ({ is: "protect" }),
     () => ({ is: "opaque" }),
@@ -48,11 +48,12 @@ export function request(d: Dice): Input {
   return {
     now: NOW,
     act: it,
-    rules: { knownOnly: d.yes(), verifiedOnly: d.yes(), tripPercent: d.pick([0, 50, 100]), tripCount: d.pick([0, 3]), witness: d.pick([0, 1, 18, 127]), day: d.pick([10n, 25n, 86_400n]) },
+    rules: { knownOnly: d.yes(), verifiedOnly: d.yes(), tripPercent: d.pick([0, 50, 80, 100]), tripCount: d.pick([0, 3]), witness: d.pick([0, 1, 18, 127]), day: d.pick([10n, 25n, 86_400n]) },
     owners: d.roll(4),
     needed: d.pick([0, 1, 1, 1, 2]),
     witness: d.pick([undefined, 0, 1, 3, 127]),
     window: d.roll(5) === 0 ? undefined : { limit: d.pick([1n, 100n, 100n, 1n << 126n]), spent: d.pick(SPENT), resets: moment() },
+    others: d.pick([0, 0, 1, 3_334, 7_300, 9_500, 20_000]),
     breaker: { payments: d.roll(4), resets: moment(), until: d.roll(3) === 0 ? moment() : { secs: 0n, ledger: 0 } },
     announced: d.roll(3) === 0,
   };
@@ -65,7 +66,7 @@ export function line(a: Answer): string {
   if (a.is === "wait") return `wait ${a.reason} ${a.notice}`;
   const w = a.window ? `${a.window.limit}/${a.window.spent}@${m(a.window.resets)}` : "-";
   const b = a.breaker;
-  return `yes ${a.flags} ${w} ${b.payments}@${m(b.resets)}~${m(b.until)} ${+a.usesNotice}${+a.learnsPayee}${+a.trips}`;
+  return `yes ${a.flags} ${w} ${b.payments}@${m(b.resets)}~${m(b.until)} ${+a.usesNotice}${+a.learns}${+a.trips}`;
 }
 
 function several(d: Dice): string {

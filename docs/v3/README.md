@@ -18,7 +18,7 @@ The shield is a setting of `quanta-account-v2` from release 3.0.0 on. Every acco
 
 | Defense in the plan | What was built | Where |
 |---|---|---|
-| A1 Effect-bound authorization | A first payment to an address waits in public. No standing allowance. No direct call to another contract | `shield.rs` |
+| A1 Effect-bound authorization | A first payment to an address waits in public. No standing allowance. No direct call to another contract, and a public day for the first use of a function or a new name in a call | `shield.rs` |
 | A2 Effect-bound execution | `execute(calls, grants, bounds)`: the owner signs what may leave and what must arrive, and the account compares its real balances | `execute.rs` |
 | A3 Two-stack verifier | A separate program with two decoders. The account refuses dangerous requests without its signature | `tools/qs-verify`, `Shield::witness` |
 | A4 Self-tripping breaker | The account freezes itself after too much or too many payments in a day | `shield::watch` |
@@ -40,7 +40,7 @@ Also new: the Replay Lab (`npm run lab`), and the pages **Lab** and **Shield** i
 | A12: bundle hashes on chain for the web app, checks of key generation, a cohort alarm | Not started. The verifier limits what a changed web app can do |
 | Mandates that name an exchange number (`M…`) as payee | Not started. Name the plain address or pay through the queue |
 | Approvals bound to a challenge for guardians | The Recovery page shows the exact request instead. Nothing on chain enforces it |
-| A comparison of balances outside the listed tokens | Can't be done in a contract: it doesn't know which tokens it holds. See [DESIGN](./DESIGN.md#what-it-cant-do) |
+| A comparison of *all* balances | Can't be done in a contract: it doesn't know which tokens it holds. It remembers what its own plans have brought in. See [DESIGN](./DESIGN.md#what-it-cant-do) |
 | `FRONTEND-V3.md` | The plan names this file, but we never had it. The pages follow the rest of the app |
 | The standards and papers of the research agenda | Not started |
 

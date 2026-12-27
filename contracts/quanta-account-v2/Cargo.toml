@@ -15,5 +15,7 @@ drill-evil = []
 
 [dependencies]
 soroban-sdk = { workspace = true, features = ["hazmat-address"] }
+call-names = { path = "../call-names" }
+policy-kernel = { path = "../policy-kernel" }
 quanta-shared = { workspace = true }
 quanta-shared-v2 = { workspace = true }

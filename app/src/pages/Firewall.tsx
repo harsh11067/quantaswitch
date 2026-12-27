@@ -292,7 +292,7 @@ function Answers() {
           <ul>
             <li>People you have paid before, within the day's budget</li>
             <li>The haven, always</li>
-            <li>Contracts on your list, if every asset in the deal is a real one</li>
+            <li>Contracts on your list, used as before, with people you know and real assets</li>
             <li>Anything that makes the account stricter</li>
           </ul>
         </div>
@@ -300,7 +300,7 @@ function Answers() {
           <h3>Say it in public first</h3>
           <ul>
             <li>Somebody new, or more than the budget: one day</li>
-            <li>An allowance, or a contract that you haven't listed: one day</li>
+            <li>An allowance, a new contract, or a new use of one you know: one day</li>
             <li>Keys, limits, guardians: two days</li>
             <li>The second reader has to agree, on another device</li>
           </ul>

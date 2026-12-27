@@ -1,7 +1,7 @@
 use crate::{Change, Lockdown, QueueKind};
 use quanta_shared::Phase;
 use quanta_shared_v2::{CodeMode, Tier, When};
-use soroban_sdk::{contractevent, Address, BytesN};
+use soroban_sdk::{contractevent, Address, BytesN, Symbol};
 
 #[contractevent(topics = ["qs2", "born"], data_format = "vec")]
 pub struct Born {
@@ -172,6 +172,15 @@ pub struct NowKnown {
     pub who: Address,
     /// Set for an `M…` address: only this number behind `who`.
     pub number: Option<u64>,
+}
+
+/// From now on this function can be called at once, as long as the contract
+/// keeps this code.
+#[contractevent(topics = ["qs3", "familiar"], data_format = "vec")]
+pub struct NowFamiliar {
+    pub contract: Address,
+    pub func: Symbol,
+    pub code: BytesN<32>,
 }
 
 #[contractevent(topics = ["qs3", "mandate"], data_format = "vec")]

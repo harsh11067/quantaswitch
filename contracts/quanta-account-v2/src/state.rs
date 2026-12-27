@@ -1,7 +1,7 @@
 use crate::Lockdown;
 use quanta_shared::{Phase, PqKeyRef, PqSig, WotsSig};
 use quanta_shared_v2::{Cap, CodeMode, GuardianSet, Helper, ReleasePolicy, Ring, Tier, When, DAY};
-use soroban_sdk::{contracttype, Address, BytesN, Env, Symbol, Val, Vec};
+use soroban_sdk::{contracttype, xdr::ToXdr, Address, BytesN, Env, Symbol, Val, Vec};
 
 const LEDGERS: u32 = 17_280;
 const TTL_THRESHOLD: u32 = 30 * LEDGERS;
@@ -33,6 +33,17 @@ pub enum Key {
     PaidId(Address, u64),
     /// The calls behind a queued item.
     Plan(u64),
+    /// Somebody or something that a plan has named, by the hash of its XDR. That
+    /// doesn't make them a payee.
+    Named(BytesN<32>),
+    /// A function that a queued plan has called, and the code that did it.
+    Used(BytesN<32>),
+    /// Everything this account got through a plan and still has.
+    Holdings,
+    /// The code behind each of a mandate's functions when it was given.
+    MandateCode(u32),
+    /// The mandate whose key has just signed for the plan with this hash.
+    Acting,
 }
 
 #[contracttype]
@@ -264,9 +275,10 @@ pub struct Shield {
     /// Pays at once only where it has paid before, and calls other contracts
     /// only through `execute`.
     pub known_only: bool,
-    /// Freezes once this share of a day's budget has left. 0: never.
+    /// At most this share of the budgets leaves in a day, all tokens together,
+    /// and near it the account freezes. 0: no such line.
     pub trip_percent: u32,
-    /// Freezes at this many payments within an hour. 0: never.
+    /// Freezes at this many payments within a day. 0: never.
     pub trip_count: u32,
     /// At most one.
     pub witness: Vec<Witness>,
@@ -616,6 +628,8 @@ pub fn set_paid_id(env: &Env, who: &Address, id: u64) {
 
 pub fn forget_paid(env: &Env, who: &Address) {
     env.storage().persistent().remove(&Key::Paid(who.clone()));
+    let mark = call_names::mark(env, &who.to_val());
+    env.storage().persistent().remove(&Key::Named(mark));
 }
 
 pub fn plan(env: &Env, id: u64) -> Option<Plan> {
@@ -660,4 +674,62 @@ pub fn drop_mandate(env: &Env, id: u32) {
         set_live_mandates(env, &live);
     }
     env.storage().persistent().remove(&Key::Mandate(id));
+    env.storage().persistent().remove(&Key::MandateCode(id));
+}
+
+/// Empty for a mandate that is older than this rule, so its calls have to be
+/// allowed anew.
+pub fn mandate_code(env: &Env, id: u32) -> Vec<BytesN<32>> {
+    env.storage()
+        .persistent()
+        .get(&Key::MandateCode(id))
+        .unwrap_or_else(|| Vec::new(env))
+}
+
+pub fn set_mandate_code(env: &Env, id: u32, code: &Vec<BytesN<32>>) {
+    persist(env, &Key::MandateCode(id), code);
+}
+
+/// `__check_auth` knows which key signed, and `execute` has to know it too.
+pub fn set_acting(env: &Env, mandate: u32, plan: &Plan) {
+    let hash = env.crypto().sha256(&plan.clone().to_xdr(env)).to_bytes();
+    env.storage()
+        .temporary()
+        .set(&Key::Acting, &(mandate, hash, env.ledger().sequence()));
+}
+
+/// Works once, for that plan, in the same ledger.
+pub fn take_acting(env: &Env, plan: &Plan) -> Option<u32> {
+    let s = env.storage().temporary();
+    let (id, hash, ledger): (u32, BytesN<32>, u32) = s.get(&Key::Acting)?;
+    s.remove(&Key::Acting);
+    let same = hash == env.crypto().sha256(&plan.clone().to_xdr(env)).to_bytes();
+    (same && ledger == env.ledger().sequence()).then_some(id)
+}
+
+pub fn named(env: &Env, mark: &BytesN<32>) -> bool {
+    env.storage().persistent().has(&Key::Named(mark.clone()))
+}
+
+pub fn set_named(env: &Env, mark: &BytesN<32>) {
+    persist(env, &Key::Named(mark.clone()), &());
+}
+
+pub fn used(env: &Env, function: &BytesN<32>) -> Option<BytesN<32>> {
+    env.storage().persistent().get(&Key::Used(function.clone()))
+}
+
+pub fn set_used(env: &Env, function: &BytesN<32>, code: &BytesN<32>) {
+    persist(env, &Key::Used(function.clone()), code);
+}
+
+pub fn holdings(env: &Env) -> Vec<Address> {
+    env.storage()
+        .instance()
+        .get(&Key::Holdings)
+        .unwrap_or_else(|| Vec::new(env))
+}
+
+pub fn set_holdings(env: &Env, list: &Vec<Address>) {
+    env.storage().instance().set(&Key::Holdings, list);
 }

@@ -171,8 +171,8 @@ export class Session {
     const [policy, state, intents, held, seen] = await explained(Promise.all([v.policy(), v.state(), v.intents(25), balanceOf(reader, token, this.id), v.lastSeen(), this.clock.read()]));
     const at = (secs: bigint) => this.clock.when({ secs, ledger: 0 });
     const listed = await Promise.all(intents.map(async (i): Promise<Listed> => {
-      const needs = i.status === 0 ? await v.needs(i.id) : undefined;
-      const reason = needs?.reason ? VAULT_ERRORS.get(needs.reason) : undefined;
+      const needs = i.status === 0 ? await v.stillOpen(i.id) : undefined;
+      const reason = needs?.reason ? VAULT_ERRORS.get(needs.reason) : i.status === 0 && !needs ? "Expired" : undefined;
       return { ...i, words: describeWhat(i.what, this.words), changes: i.what.tag === "Policy" ? policyChanges(policy, tidy(i.what.values[0]), this.words) : [], needs, reason, dangers: dangerWords(needs?.flags ?? 0), ready: needs ? this.clock.when(needs.ready) : 0 };
     }));
     const n = policy.tiers.findIndex((t) => t.token === token);

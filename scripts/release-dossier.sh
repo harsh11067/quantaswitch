@@ -19,9 +19,9 @@ dossier() { # version, wasm, exit code expected of dar
   "$dar" "$old" "$2" "$dir/dar.json" >"$dir/dar.txt" || code=$?
   [ "$code" -eq "$3" ] || { echo "$1: the replay ended with $code, not $3" >&2; cat "$dir/dar.txt" >&2; return 1; }
 }
-dossier 3.0.0 target/wasm/quanta_account_v2.wasm 0 &
+dossier 3.1.0 target/wasm/quanta_account_v2.wasm 0 &
 honest=$!
-dossier 3.1.0-drill target/wasm/drill/quanta_account_v2_evil.wasm 1 &
+dossier 3.2.0-drill target/wasm/drill/quanta_account_v2_evil.wasm 1 &
 evil=$!
 wait $honest
 wait $evil

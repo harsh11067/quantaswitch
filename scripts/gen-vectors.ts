@@ -1,8 +1,9 @@
 /** Writes vectors/interop.json. `cargo test` checks it against RustCrypto and the Soroban host. */
 import { writeFileSync } from "node:fs";
 import { ml_dsa44, ml_dsa65, ml_dsa87 } from "@noble/post-quantum/ml-dsa.js";
+import { trapTag } from "../packages/guard/src/index.ts";
 import { Keypair, StrKey, hash } from "@stellar/stellar-sdk";
-import { AUTH_CONTEXT, By, DEMO_STRING, NUMS_DST, NUMS_MESSAGE, OZ_CONTEXT, P256_DST, P256_MESSAGE, demoKey, demoP256, envelopeMessage, guardianCommitment, numsPoint, p256Point, POP_CONTEXT, popMessage, PqKey, RESCUE_CONTEXT, specs, toHex, type QuantaSig, utf8, WotsKey } from "../packages/sdk/src/index.ts";
+import { AUTH_CONTEXT, By, DEMO_STRING, NUMS_DST, NUMS_MESSAGE, OZ_CONTEXT, P256_DST, P256_MESSAGE, demoKey, demoP256, envelopeMessage, functionMark, guardianCommitment, numsPoint, nameMark, p256Point, POP_CONTEXT, popMessage, PqKey, RESCUE_CONTEXT, specs, toHex, type QuantaSig, utf8, WotsKey } from "../packages/sdk/src/index.ts";
 
 const fill = (n: number, len = 32) => new Uint8Array(len).fill(n);
 const passphrase = "QuantaSwitch test vectors";
@@ -68,6 +69,14 @@ const rescue = {
   ),
 };
 
+/** How the contracts remember whom a call has named, and which function was used. */
+const people = [account, StrKey.encodeEd25519PublicKey(fill(8))];
+const names = {
+  marks: people.map((who) => ({ who, mark: toHex(nameMark(who)) })),
+  functions: ["swap", "a_longer_function_name"].map((func) => ({ contract: account, func, mark: toHex(functionMark(account, func)) })),
+  traps: people.map((who) => ({ account: who, secret: toHex(fill(7)), tag: toHex(trapTag(who, fill(7))) })),
+};
+
 const out = {
   network_id: toHex(hash(utf8(passphrase))),
   account,
@@ -75,6 +84,7 @@ const out = {
   wots,
   scval,
   rescue,
+  names,
   nums: { message: NUMS_MESSAGE, dst: NUMS_DST, point: toHex(numsPoint()) },
   nums_p256: { message: P256_MESSAGE, dst: P256_DST, point: toHex(p256Point()) },
   demo: { message: DEMO_STRING, public_key: toHex(demoKey().rawPublicKey()), p256_public_key: toHex(demoP256.publicKey()), p256_signature: toHex(demoP256.sign(payload)) },

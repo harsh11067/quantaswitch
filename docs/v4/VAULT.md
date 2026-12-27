@@ -29,7 +29,11 @@ A member can be any address: an ordinary account, a smart account with a passkey
 
 ## Calls to other contracts
 
-A plan has up to 8 calls and 8 bounds: "at most 100 XLM leave, at least 39 USDC arrive". The vault makes the calls, compares its balances and undoes everything if a bound is broken. A token that has a step and isn't mentioned may not shrink at all.
+A plan has up to 8 calls and 8 bounds: "at most 100 XLM leave, at least 39 USDC arrive". The vault makes the calls, compares its balances and undoes everything if a bound is broken. A token that has a step and isn't mentioned may not shrink at all, and neither may what the vault has at a contract that is called, such as a share in a pool.
+
+**A listed contract isn't trusted blindly.** A plan needs admins and their wait if it calls a function that this vault has never used, if the contract has got other code since, or if it [names](./GUARD.md#how-a-call-is-read) anybody the vault doesn't know. A contract can pay what it holds for the vault to whoever is named there. What one such plan has used and named is known afterwards.
+
+**The breaker** has one line for all tokens together. What would cross it needs admins, too.
 
 This is also how a protocol gives its admin rights to a vault: an upgrade or a new price feed becomes an intent that is public for days.
 
@@ -63,6 +67,7 @@ The console in the app exports every intent, approval, reading and refusal that 
 
 - **Enough stolen keys are enough,** if nobody says no in time. The wait and the freezer are for that.
 - **A freezer can be a nuisance.** They can stop payments for one day in three and send the money to the haven, and the haven's keys then decide.
+- **What was done once can be done again** by those who may start and approve it: the same function, the same names, other amounts. The bounds say what may leave.
 - **Money that nobody has a step for** needs admins. That is on purpose, and easy to forget.
 - **Silence isn't death.** A long illness looks the same. Choose the days with that in mind, and somebody to agree who would know.
 - A token can have rules of its own, such as an issuer who can freeze it. The vault can't change that.

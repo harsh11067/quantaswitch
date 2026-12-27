@@ -54,7 +54,7 @@ use quanta_shared::{pop, Phase, PqKeyRef, PqSig};
 use quanta_shared_v2::{can, Cap, CodeMode, GuardianSet, InitV2, Tier, When, DAY, MIN_DAY};
 use soroban_sdk::{
     address_payload::AddressPayload, contract, contractimpl, contracttype, token::TokenClient,
-    xdr::ToXdr, Address, Bytes, BytesN, Env, String, Vec,
+    xdr::ToXdr, Address, Bytes, BytesN, Env, String, Symbol, Vec,
 };
 use state::Key;
 
@@ -69,9 +69,9 @@ pub const MAX_TRUSTED: u32 = 8;
 pub const MAX_SWEEP: u32 = 8;
 
 const VERSION: &str = if cfg!(feature = "drill-evil") {
-    "3.1.0-drill"
+    "3.2.0-drill"
 } else {
-    "3.0.0"
+    "3.1.0"
 };
 
 /// What the account runs, and by whose say.
@@ -746,6 +746,18 @@ impl QuantaAccountV2 {
     /// Can this address be paid at once?
     pub fn knows(env: Env, who: Address) -> bool {
         shield::knows(&env, &state::load(&env), &who)
+    }
+
+    /// Has the account called this function before, with the code that is there
+    /// now? If not, the first time goes through the queue.
+    pub fn familiar(env: Env, contract: Address, func: Symbol) -> bool {
+        shield::familiar(&env, &contract, &func)
+    }
+
+    /// What the account got through plans and still has. No plan may make any of
+    /// it less without saying so.
+    pub fn holdings(env: Env) -> Vec<Address> {
+        state::holdings(&env)
     }
 
     /// The calls behind a queued item.

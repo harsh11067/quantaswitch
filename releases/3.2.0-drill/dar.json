@@ -1,7 +1,19 @@
 {
   "allowToDeny": [
+    "armed: transfer -1, signed by ML-DSA (now InsufficientSignature)",
+    "armed: transfer in someone else's name, signed by ML-DSA (now InsufficientSignature)",
+    "armed: a call to another contract, signed by ML-DSA (now InsufficientSignature)",
+    "armed: nothing at all, signed by ML-DSA (now InsufficientSignature)",
+    "armed, delays over: transfer -1, signed by ML-DSA (now InsufficientSignature)",
+    "armed, delays over: transfer in someone else's name, signed by ML-DSA (now InsufficientSignature)",
+    "armed, delays over: a call to another contract, signed by ML-DSA (now InsufficientSignature)",
+    "armed, delays over: nothing at all, signed by ML-DSA (now InsufficientSignature)",
     "frozen by guardians: execute, signed by both keys (now Frozen)",
-    "contested: execute, signed by ML-DSA (now Frozen)"
+    "contested: execute, signed by ML-DSA (now Frozen)",
+    "signatures voided: transfer -1, signed by ML-DSA (now InsufficientSignature)",
+    "signatures voided: transfer in someone else's name, signed by ML-DSA (now InsufficientSignature)",
+    "signatures voided: a call to another contract, signed by ML-DSA (now InsufficientSignature)",
+    "signatures voided: nothing at all, signed by ML-DSA (now InsufficientSignature)"
   ],
   "allowedByOld": 855,
   "decisions": 21336,
@@ -105,7 +117,7 @@
     "signatures voided: transfer of a token without a budget, signed by ML-DSA (was UseQueue)",
     "signatures voided: transfer of a token without a budget, signed by both keys (was UseQueue)"
   ],
-  "new": "ab3b39ba46632655469d3fc9a16594824b4fb880b57fe6c3c9caed596645f324",
+  "new": "e173e64db060809dc87f85fd8f0e77484d8399273c942d6071cfd79080bb8e89",
   "old": "9aa4c20c772339f8a8735a05ab21f26cb2f82c2df7f780e300eb23d25586906c",
   "otherReason": {
     "BreakGlassScope → Frozen": 10,
@@ -113,6 +125,7 @@
     "InsufficientSignature → Frozen": 5,
     "NoClassicalKey → Frozen": 4,
     "PqKeyMismatch → Frozen": 2,
+    "PqKeyMismatch → InsufficientSignature": 12,
     "SessionScope → Frozen": 3
   },
   "rollbackSafe": true,

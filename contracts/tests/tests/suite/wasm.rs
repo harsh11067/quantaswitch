@@ -218,6 +218,12 @@ fn every_v2_operation_fits_the_network_limits() {
     use quanta_account_v2::{By, Change};
     use quanta_tests::v2::{DAY, V2};
     let v = V2::from_wasm();
+    // No validator writes these. With them the host's own notes about big calls
+    // fill a buffer that has nothing to do with the network's limits.
+    v.env
+        .host()
+        .set_diagnostic_level(soroban_env_host::DiagnosticLevel::None)
+        .unwrap();
     let mut rows = std::vec::Vec::new();
     let mut note = |name: &str| {
         let r = v.env.cost_estimate().resources();

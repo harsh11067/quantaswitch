@@ -25,7 +25,7 @@ const FUNDS: i128 = 10_000;
 
 /// Anna starts, Ben and Cleo approve, Ben, Cleo and Dora are admins, Vera
 /// reads, Fred freezes.
-struct T {
+pub struct T {
     env: Env,
     at: Address,
     usd: Address,
@@ -84,6 +84,19 @@ impl T {
         }
         env.set_auths(&[]);
         t
+    }
+    /// The vault has met its market before: the admins have looked at it, and it
+    /// has waited in public.
+    fn met(&self) {
+        let id = self
+            .propose(&self.anna, What::Run(self.swap(0, 0)))
+            .unwrap();
+        let n = self.c().needs(&id);
+        assert_eq!((n.approvals, n.admins), (2, true));
+        assert_eq!(n.flags & 9, flag::CALLS | flag::NEW_PAYEE);
+        self.yes(&[&self.ben, &self.cleo], id);
+        self.wait(72 * HOUR);
+        self.run(id).unwrap();
     }
     fn policy(&self) -> Policy {
         let e = &self.env;
@@ -930,6 +943,7 @@ fn one_person_can_have_a_vault_too() {
 #[test]
 fn a_plan_is_held_to_its_balances() {
     let t = T::plain();
+    t.met();
     let start = |plan| {
         let id = t.propose(&t.anna, What::Run(plan)).unwrap();
         t.yes(&[&t.ben, &t.cleo], id);
@@ -959,6 +973,7 @@ fn a_plan_is_held_to_its_balances() {
 #[test]
 fn a_plan_cannot_hide_a_payment() {
     let t = T::plain();
+    t.met();
     let e = &t.env;
     let me = t.at.clone();
     let grant = |c: &Address, f: &str, args: Vec<Val>, grants: Vec<Grant>| Grant {
@@ -1032,6 +1047,7 @@ fn a_plan_cannot_hide_a_payment() {
 #[test]
 fn rights_and_strangers_need_admins() {
     let t = T::plain();
+    t.met();
     let e = &t.env;
     let needs = |plan: Plan| {
         let id = t.propose(&t.ben, What::Run(plan)).unwrap();
@@ -1111,6 +1127,7 @@ fn rights_and_strangers_need_admins() {
 #[test]
 fn eight_calls_and_eight_bounds_fit() {
     let t = T::plain();
+    t.met();
     let mut p = t.swap(1, 1);
     let call = p.calls.get(0).unwrap();
     (0..7).for_each(|_| p.calls.push_back(call.clone()));
@@ -1144,6 +1161,7 @@ fn a_vault_deals_with_real_assets_only() {
         p.passport = Some(e.register(AssetPassport, (list, 1u32, 100u64)));
         p.verified_only = true;
     });
+    t.met();
     let e = &t.env;
     let passport = AssetPassportClient::new(e, &t.c().policy().passport.unwrap());
     let vouch = |code: &str| {
@@ -1535,5 +1553,56 @@ proptest! {
             }
             prop_assert_eq!(t.usd_of(&t.at), FUNDS - paid);
         }
+    }
+}
+
+// ---- for `value.rs` ----------------------------------------------------------
+
+/// A vault that has listed other contracts, and knows the people it pays.
+pub struct Banked(T, std::vec::Vec<Address>);
+
+/// `make` deploys them. It gets the token, and later the vault's address.
+pub fn banked(make: impl Fn(&Env, &Address, &Address) -> std::vec::Vec<Address>) -> Banked {
+    let t = T::plain();
+    let list = make(&t.env, &t.usd, &t.at);
+    let mut p = t.c().policy();
+    list.iter().for_each(|c| p.callable.push_back(c.clone()));
+    t.set(&p);
+    t.env.set_auths(&[]);
+    t.wait(DAY);
+    Banked(t, list)
+}
+
+impl Banked {
+    pub fn env(&self) -> &Env {
+        &self.0.env
+    }
+    pub fn at(&self) -> Address {
+        self.0.at.clone()
+    }
+    pub fn listed(&self) -> &[Address] {
+        &self.1
+    }
+    fn start(&self, plan: &Plan) -> u64 {
+        let id = self.0.propose(&self.0.anna, What::Run(plan.clone()));
+        id.unwrap()
+    }
+    /// Does it take the admins?
+    pub fn admins(&self, plan: &Plan) -> bool {
+        let id = self.start(plan);
+        let yes = self.0.c().needs(&id).admins;
+        self.0.on(&self.0.fred, "reject", id).unwrap();
+        yes
+    }
+    pub fn in_public(&self, plan: &Plan) {
+        let id = self.start(plan);
+        self.0.yes(&[&self.0.ben, &self.0.cleo], id);
+        self.0.wait(72 * HOUR);
+        self.0.run(id).unwrap();
+    }
+    pub fn try_run(&self, plan: &Plan) -> Result<Vec<Bound>, V> {
+        let id = self.start(plan);
+        self.0.yes(&[&self.0.ben], id);
+        self.0.run(id)
     }
 }

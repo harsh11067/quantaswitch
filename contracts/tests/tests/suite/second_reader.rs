@@ -4,6 +4,7 @@
 //! or worse, the program would call something harmless that isn't.
 
 use asset_passport::Opinion;
+use drill_market::DrillMarket;
 use oz_types::Signer;
 use policy_kernel::flag;
 use proptest::{
@@ -22,10 +23,12 @@ use qs_verify::{
 use quanta_guard::{Cap, GuardError as G};
 use quanta_tests::{guarded::*, CallResult};
 use soroban_sdk::{
+    contract, contractimpl,
     testutils::{Address as _, MuxedAddress as _},
     vec,
     xdr::{self, Limits, ReadXdr, WriteXdr},
-    Address, IntoVal, Map, MuxedAddress, Symbol, Val, Vec,
+    Address, Bytes, BytesN, Env, IntoVal, Map, MuxedAddress, String as SorobanString, Symbol,
+    TryFromVal, Val, Vec, U256,
 };
 use std::{collections::HashMap, rc::Rc, string::ToString, vec::Vec as StdVec};
 
@@ -62,6 +65,18 @@ fn chain(g: &Guarded) -> Chain {
             )
         })
         .collect();
+    let mut entries: HashMap<_, _> = entries;
+    // The contracts of these tests are Rust, not Wasm, so the ledger holds a
+    // placeholder for them. This is a real program without `symbol`.
+    for e in entries.values_mut() {
+        let data = xdr::LedgerEntryData::from_xdr(&*e, Limits::none()).unwrap();
+        if let xdr::LedgerEntryData::ContractCode(mut c) = data {
+            if !c.code.starts_with(b"\0asm") {
+                c.code = b"\0asm\x01\0\0\0".try_into().unwrap();
+                *e = raw(&|| xdr::LedgerEntryData::ContractCode(c.clone()).to_xdr(Limits::none()));
+            }
+        }
+    }
     let now = Moment {
         secs: g.env().ledger().timestamp(),
         ledger: g.env().ledger().sequence(),
@@ -98,6 +113,24 @@ fn read(g: &Guarded, chain: &Chain, raw: &[u8]) -> (Entry, Firewall, Report) {
 
 /// An account that has seen something: money spent today, a payee it remembers,
 /// a list, and assets that people do and don't vouch for.
+/// A token that isn't a Stellar asset, and keeps its name where such tokens do.
+#[contract]
+struct Coin;
+
+#[contractimpl]
+impl Coin {
+    pub fn __constructor(env: Env, symbol: SorobanString) {
+        let meta = Map::from_array(&env, [(Symbol::new(&env, "symbol"), symbol)]);
+        let key = Symbol::new(&env, "METADATA");
+        env.storage().instance().set(&key, &meta);
+    }
+    pub fn symbol(env: Env) -> SorobanString {
+        let key = Symbol::new(&env, "METADATA");
+        let m: Map<Symbol, SorobanString> = env.storage().instance().get(&key).unwrap();
+        m.get(Symbol::new(&env, "symbol")).unwrap()
+    }
+}
+
 struct Town {
     g: Guarded,
     places: StdVec<Address>,
@@ -108,7 +141,9 @@ fn town() -> Town {
     let g = Guarded::new(|g, p| {
         p.witness = g.watched_by(flag::ALL);
         p.passport = Some(g.passport.clone());
-        p.callable = vec![g.env(), g.attesters[0].clone()];
+        let market = |_| g.env().register(DrillMarket, ());
+        p.callable = Vec::from_iter(g.env(), (0..2).map(market));
+        p.trip_percent = 90;
         p.budgets.push_back(Cap {
             token: g.w.other_token.clone(),
             per_day: 7,
@@ -141,6 +176,16 @@ fn town() -> Town {
     g.vouch(&old, Opinion::Warn, 1);
     let xlm = sac(env, &soroban_sdk::Bytes::from_array(env, &[0; 4]));
 
+    let coin = |name: &str| env.register(Coin, (SorobanString::from_str(env, name),));
+    let coins = ["GOLD", "USDC", "USD\u{421}", "A long name for a coin"].map(coin);
+
+    // Two contracts are listed, and one of them has been used.
+    let listed = g.client().perimeter(&g.acct).unwrap().callable;
+    let market = listed.get(0).unwrap();
+    for f in ["swap", "transfer", "burn", "set_admin", "execute"] {
+        g.familiar(&market, f);
+    }
+
     // Somebody becomes known by an announcement.
     let friend = Address::generate(env);
     let w = |flags| [Key::Ed, Key::Witness(flags)];
@@ -148,6 +193,21 @@ fn town() -> Town {
     g.wait(DAY);
     g.pay(&w(127), &friend, 3).unwrap();
     g.pay(&w(0), &g.alice, 40).unwrap();
+    let known = |n: u8| BytesN::from_array(env, &[n; 32]);
+    for n in 1..4u8 {
+        let text = SorobanString::from_bytes(env, &[n; 32]);
+        let number = U256::from_be_bytes(env, &known(n).into());
+        g.names(&[
+            known(n).into_val(env),
+            text.into_val(env),
+            number.into_val(env),
+        ]);
+    }
+    g.names(&[
+        friend.into_val(env),
+        quiet.into_val(env),
+        fake.into_val(env),
+    ]);
     let base = Address::from_str(
         env,
         "GA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVSGZ",
@@ -175,12 +235,17 @@ fn town() -> Town {
         &g.guardian.0,
     ];
     let mut people: StdVec<Val> = addresses.iter().map(|a| a.into_val(env)).collect();
+    for a in coins.iter().chain(std::slice::from_ref(&market)) {
+        people.push(a.into_val(env));
+    }
     people.push(MuxedAddress::new(&base, 7u64).into_val(env));
     let places = std::vec![
         g.w.token.clone(),
         g.w.other_token.clone(),
         usdc,
-        g.attesters[0].clone(),
+        market.clone(),
+        market,
+        listed.get(1).unwrap(),
         g.attesters[1].clone(),
         g.acct.clone(),
         g.guard.clone(),
@@ -216,12 +281,24 @@ const NAMES: [&str; 21] = [
 ];
 
 impl Town {
+    /// For a failure: a value in words.
+    fn says(&self, v: Val) -> String {
+        let v = xdr::ScVal::try_from_val(self.g.env(), &v).unwrap();
+        format!("{v:?}")
+    }
+
     fn value(&self, kind: usize, n: usize, depth: usize) -> Val {
         let env = self.g.env();
         let who = |n: usize| self.people[n % self.people.len()];
         let amounts = [0i128, 1, 7, 8, 60, 61, 100, 101, -1, i128::MAX, i128::MIN];
         let p = || self.g.client().perimeter(&self.g.acct).unwrap();
-        match kind % 16 {
+        if kind == 99 {
+            // One of the assets, some of which it has met before.
+            return self.people[7 + n % 4];
+        }
+        // Bytes, text and numbers: three of each are known, others aren't.
+        let id = [n as u8 % 8; 32];
+        match kind % 20 {
             0..=4 => who(n),
             5 | 6 => self.g.acct.into_val(env),
             7..=9 => amounts[n % amounts.len()].into_val(env),
@@ -232,6 +309,12 @@ impl Town {
                 Map::from_array(env, [(1u32, self.value(n, n / 5, depth - 1))]).into_val(env)
             }
             14 if depth > 0 => Map::from_array(env, [(who(n), 1u32)]).into_val(env),
+            16 if n.is_multiple_of(5) => Bytes::new(env).into_val(env),
+            16 => BytesN::from_array(env, &id).into_val(env),
+            17 if n.is_multiple_of(5) => SorobanString::from_str(env, "").into_val(env),
+            17 => SorobanString::from_bytes(env, &id).into_val(env),
+            18 => U256::from_be_bytes(env, &Bytes::from_array(env, &id)).into_val(env),
+            19 => Symbol::new(env, &"abcdefghijklmnopqrstuvwxyz012"[..23 + n % 6]).into_val(env),
             15 => {
                 let mut p = p();
                 p.pay_days += n as u32 % 3;
@@ -252,6 +335,7 @@ impl Town {
             "transfer" => &[5, 0, 7],
             "transfer_from" => &[0, 5, 0, 7],
             "burn" => &[5, 7],
+            "swap" => &[5, 99],
             "approve" => &[5, 0, 7, 10],
             "set" => &[5, 15],
             "revoke" | "back" | "thaw" | "stop" => &[5, 0],
@@ -278,18 +362,18 @@ impl Town {
     }
 }
 
-/// What both of them say about one request.
-fn compare(t: &Town, chain: &Chain, d: &Dice) -> (u32, u32) {
+/// What both of them say about one request. `None`: the contract stops instead
+/// of answering, so the request is refused, whatever anybody else says.
+fn compare(t: &Town, chain: &Chain, d: &Dice) -> (Option<u32>, u32) {
     let (g, env) = (&t.g, t.g.env());
     let (at, name, args) = t.call(d);
     let call = g.call_of(&at, name, args.clone());
     let run = |at: &Address, name: &str, args: &Vec<Val>| -> Vec<Val> {
         (at.clone(), Symbol::new(env, name), args.clone()).into_val(env)
     };
-    // Where the contract stops instead of answering, the request is refused.
     let preview = |call: &quanta_guard::Call| match g.client().try_preview(&g.acct, call) {
-        Ok(Ok(p)) => p.flags,
-        _ => flag::ALL,
+        Ok(Ok(p)) => Some(p.flags),
+        _ => None,
     };
     let (tree, theirs) = match d.4 % 4 {
         // As it is
@@ -310,7 +394,11 @@ fn compare(t: &Town, chain: &Chain, d: &Dice) -> (u32, u32) {
             let twice = at == g.acct && name == "execute";
             (
                 g.w.invocation(&g.acct, "execute", &all, std::vec![]),
-                if twice { flag::ALL } else { preview(&call) },
+                if twice {
+                    Some(flag::ALL)
+                } else {
+                    preview(&call)
+                },
             )
         }
     };
@@ -320,6 +408,24 @@ fn compare(t: &Town, chain: &Chain, d: &Dice) -> (u32, u32) {
         .to_xdr(Limits::none())
         .unwrap();
     (theirs, read(g, chain, &raw).2.flags)
+}
+
+/// One address at a time, so that a difference says where it comes from.
+#[test]
+fn it_judges_every_name_like_the_passport() {
+    let t = town();
+    let (g, env) = (&t.g, t.g.env());
+    let c = chain(g);
+    for v in &t.people {
+        let args = vec![env, *v];
+        let tree = g.w.invocation(&t.places[3], "swap", &args, std::vec![]);
+        let raw = g.sign_tree(tree, 0, &[Key::Ed]).to_xdr(Limits::none());
+        let ours = read(g, &c, &raw.unwrap()).2.flags;
+        let theirs = g
+            .client()
+            .preview(&g.acct, &g.call_of(&t.places[3], "swap", args));
+        assert_eq!(theirs.flags, ours, "{}", t.says(*v));
+    }
 }
 
 #[test]
@@ -337,18 +443,28 @@ fn it_sees_the_same_dangers_as_the_guard() {
         any::<usize>(),
     );
     let mut seen: HashMap<u32, usize> = HashMap::new();
+    let mut stopped = 0;
     for n in 0..cases {
         let d: Dice = dice.new_tree(&mut runner).unwrap().current();
         let (theirs, ours) = compare(&t, &chain, &d);
+        let Some(theirs) = theirs else {
+            stopped += 1;
+            continue;
+        };
         let (at, name, args) = t.call(&d);
         assert_eq!(
             theirs,
             ours,
-            "case {n}, way {}: {name} on {at:?} {args:?}",
-            d.4 % 4
+            "case {n}, way {}: {name} on {at:?} with {}",
+            d.4 % 4,
+            (0..args.len())
+                .map(|i| t.says(args.get(i).unwrap()))
+                .collect::<StdVec<_>>()
+                .join(", ")
         );
         *seen.entry(theirs).or_default() += 1;
     }
+    assert!(stopped * 50 < cases, "{stopped} of {cases} had no answer");
     // Not all of them the same boring answer.
     let kinds: StdVec<u32> = seen.keys().copied().collect();
     for f in [0, 1, 2, 3, 4, 8, 16, 48, 64, 72, 127] {
