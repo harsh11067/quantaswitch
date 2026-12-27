@@ -2,6 +2,23 @@
 
 Every version runs on testnet only. None has been audited independently.
 
+## 4.1.0 · 2026-12-27
+
+**A contract can pay a stranger, too.** A [second review](./docs/AUDIT.md#a-second-review) brought seven attacks that worked against 4.0.0. All are fixed, and all are tests now.
+
+- The guard, the vault and our own account read whom a call *names*, wherever it stands in the arguments. A stranger there waits in public like a first payment
+- The first use of every function waits in public. So does everything after an upgrade of the contract behind it
+- One breaker line for all tokens together, and nothing passes beyond it
+- In an Armed account of version 2, calls to other contracts take both keys. This is release 3.1.0 of that account. Our replay of 21,336 requests finds none that it allows and the old one refused
+- During the probation after a guardian recovery, plans reach only trusted addresses
+- A mandate for an agent vouches for nothing but itself, and its functions are bound to the code of today
+- The passport compares the ticker of every token, and calls letters outside ASCII a lookalike
+- `execute` and the vault also weigh shares and whatever earlier plans have brought in
+- `qs-verify` follows the same rules, written from the page: 60,000 random requests, no difference
+- [CLAIMS.md](./docs/CLAIMS.md): every claim beside the test that attacks it
+- The watchtower sees every open proposal of a vault. One that had run out used to blind it, and twenty newer ones used to hide it
+- New deployments of version 2 and version 4 on testnet. Accounts behind the guard of 4.0.0 stay as they are
+
 ## 4.0.0 · 2026-12-27
 
 **The account is the firewall.**

@@ -4,7 +4,7 @@
 //! the signature.
 
 use crate::{
-    chain::{at, Chain, Moment, Token},
+    chain::{at, Chain, Moment, Program, Ticker, Token},
     meaning::{addresses, args, show, Report},
     text::{amount, hex, lookalike, sha256},
     theirs,
@@ -29,7 +29,7 @@ pub const DANGERS: [(u32, &str, &str); 7] = [
     (
         danger::NEW_PAYEE,
         "NEW DESTINATION",
-        "this account has never paid this address",
+        "somebody gets a say or money here who this account has never dealt with",
     ),
     (
         danger::LARGE,
@@ -44,7 +44,7 @@ pub const DANGERS: [(u32, &str, &str); 7] = [
     (
         danger::CALLS,
         "OTHER CONTRACTS",
-        "a program that the owner hasn't listed acts in this account's name",
+        "a program acts in this account's name that the owner hasn't listed, or that has never done this before",
     ),
     (
         danger::CONTROL,
@@ -63,17 +63,8 @@ pub const DANGERS: [(u32, &str, &str); 7] = [
     ),
 ];
 
-/// Functions that move money. A contract that is listed gets no credit for a
-/// call of one of these that has another form than it should.
-const MONEY: [&str; 7] = [
-    "transfer",
-    "transfer_from",
-    "burn",
-    "burn_from",
-    "approve",
-    "increase_allowance",
-    "set_admin",
-];
+/// The most names that anybody looks at in one call.
+const NAMED: usize = 24;
 const DEPTH: u32 = 3;
 const LOOKED_UP: usize = 8;
 const VOTE_SECS: u64 = 180 * 86_400;
@@ -102,6 +93,8 @@ pub struct Firewall {
     pub witness: Option<(Address, Vec<u8>, u32)>,
     /// What may leave at once in a day, what has left, and until when that counts.
     pub budgets: Vec<(Address, i128, i128, Moment)>,
+    /// The breaker's line, for all budgets together. 0: none.
+    pub trip_percent: u32,
     pub frozen_until: Moment,
     pub notices: Vec<Notice>,
     pub signers: Vec<Val>,
@@ -232,6 +225,7 @@ impl Firewall {
             passport: maybe("passport")?,
             witness,
             budgets,
+            trip_percent: p.get("trip_percent")?.u32()?,
             frozen_until: moment(s.get("frozen_until"))?,
             notices,
             signers: signers.to_vec(),
@@ -398,30 +392,59 @@ pub fn requests(e: &Entry, f: &Firewall) -> Vec<Option<Asked>> {
         .collect()
 }
 
-/// Every address in the arguments of a call. `None`: too many, or too deep.
-fn mentioned(list: &[Val]) -> Option<Vec<Address>> {
-    fn walk(list: &[&Val], out: &mut Vec<Address>, deeper: u32) -> bool {
-        list.iter().all(|v| match v {
-            Val::Address(a) if a.number().is_none() => {
-                if !out.contains(a) {
-                    out.push(a.clone());
-                }
-                out.len() <= LOOKED_UP
-            }
-            Val::Vec(l) => deeper > 0 && walk(&l.iter().collect::<Vec<_>>(), out, deeper - 1),
+/// Everything in the arguments of a call that can stand for somebody. `None`:
+/// too much of it, too deep, or a kind of value that the page doesn't name.
+fn named(list: &[Val]) -> Option<Vec<Val>> {
+    fn walk(v: &Val, out: &mut Vec<Val>, deeper: u32) -> bool {
+        let name = match v {
+            Val::Vec(l) => return deeper > 0 && l.iter().all(|x| walk(x, out, deeper - 1)),
             Val::Map(m) => {
-                let both: Vec<_> = m.iter().flat_map(|(k, v)| [k, v]).collect();
-                deeper > 0 && walk(&both, out, deeper - 1)
+                return deeper > 0
+                    && m.iter()
+                        .all(|(k, x)| walk(k, out, deeper - 1) && walk(x, out, deeper - 1))
             }
-            _ => true,
-        })
+            Val::Address(_) | Val::U256(_) | Val::I256(_) => true,
+            Val::Bytes(b) => !b.is_empty(),
+            Val::String(s) => !s.is_empty(),
+            Val::Symbol(s) => s.len() > 24,
+            Val::Void
+            | Val::Bool(_)
+            | Val::U32(_)
+            | Val::I32(_)
+            | Val::U64(_)
+            | Val::I64(_)
+            | Val::U128(_)
+            | Val::I128(_)
+            | Val::Timepoint(_)
+            | Val::Duration(_) => false,
+        };
+        if name && !out.contains(v) {
+            out.push(v.clone());
+        }
+        // An address with a number behind it is two names.
+        if let Val::Address(a) = v {
+            let alone = Val::Address(a.base());
+            if !out.contains(&alone) {
+                out.push(alone);
+            }
+        }
+        out.len() <= NAMED
     }
     let mut out = vec![];
-    walk(&list.iter().collect::<Vec<_>>(), &mut out, DEPTH).then_some(out)
+    list.iter().all(|v| walk(v, &mut out, DEPTH)).then_some(out)
 }
 
+/// The addresses among them that the passport is asked about. `None`: too many.
+fn mentioned(list: &[Val]) -> Option<Vec<Address>> {
+    let all = named(list)?;
+    let plain: Vec<Address> = all.iter().filter_map(plain).cloned().collect();
+    (plain.len() <= LOOKED_UP).then_some(plain)
+}
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Class {
+    /// XLM, or enough attesters vouch for it.
+    Vouched,
+    /// Nobody has said anything about it, and it isn't a classic asset.
     Fine,
     Unknown,
     Fake,
@@ -453,6 +476,7 @@ pub fn classes(
     passport: &Address,
     who: &[Address],
     tokens: &BTreeMap<Address, Token>,
+    programs: &BTreeMap<Address, Program>,
     now: Moment,
 ) -> R<BTreeMap<Address, Class>> {
     let own = chain
@@ -467,19 +491,37 @@ pub fn classes(
         .map(|a| vec![name("Record"), Val::Address(a.clone())]);
     let records = chain.stored(passport, keys.collect())?;
     // Nobody has decided about it, so its name speaks for itself.
-    let ticker = |t: &Token| -> R<Class> {
-        let code = t.name.split(' ').next().unwrap_or("");
+    let ticker = |code: &str, else_: Class| -> R<Class> {
+        if code.len() > 12 {
+            return Ok(Class::Unknown);
+        }
+        if !code.is_ascii() {
+            return Ok(Class::Fake);
+        }
         let key = vec![name("Ticker"), Val::Bytes(fold(code).to_vec())];
         Ok(match chain.stored(passport, vec![key])?.remove(0) {
             Some(_) => Class::Fake,
-            None => Class::Unknown,
+            None => else_,
         })
+    };
+    // As far as its own name goes. A program that doesn't say here what it calls
+    // itself may still say it to the account, so this one doesn't vouch for it.
+    let by_name = |a: &Address, else_: Class| -> R<Class> {
+        match (tokens.get(a), programs.get(a)) {
+            (Some(t), _) => ticker(t.name.split(' ').next().unwrap_or(""), Class::Unknown),
+            (None, Some(p)) => match &p.ticker {
+                Ticker::Is(t) => ticker(t, else_),
+                Ticker::None => Ok(else_),
+                Ticker::Hidden => Ok(Class::Unknown),
+            },
+            (None, None) => Ok(else_),
+        }
     };
     let mut out = BTreeMap::new();
     for (a, record) in who.iter().zip(records) {
         let token = tokens.get(a);
         let class = if token.is_some_and(|t| t.name == "XLM") {
-            Class::Fine
+            Class::Vouched
         } else if let Some(r) = record {
             let votes = r.get("votes").and_then(|v| v.vec()).unwrap_or(&[]);
             let fresh = |t: u64| now.secs < t.saturating_add(VOTE_SECS);
@@ -496,17 +538,15 @@ pub fn classes(
             if rest.len() >= min {
                 Class::Fake
             } else if rest.is_empty() && same && vouch.len() >= min {
-                Class::Fine
+                Class::Vouched
             } else {
-                match token {
-                    Some(t) if r.get("verified_once") != Some(&Val::Bool(true)) => ticker(t)?,
-                    _ => Class::Unknown,
+                match r.get("verified_once") {
+                    Some(Val::Bool(true)) => Class::Unknown,
+                    _ => by_name(a, Class::Unknown)?,
                 }
             }
-        } else if let Some(t) = token {
-            ticker(t)?
         } else {
-            Class::Fine
+            by_name(a, Class::Fine)?
         };
         out.insert(a.clone(), class);
     }
@@ -519,6 +559,10 @@ pub struct Known<'a> {
     pub fire: &'a Firewall,
     /// Hashes of the payees the account remembers.
     pub paid: Vec<[u8; 32]>,
+    /// Hashes of whom and what its calls have named before.
+    pub named: Vec<[u8; 32]>,
+    /// Calls that it has made before, with the code that is there now.
+    pub again: Vec<(Address, String)>,
     pub tokens: BTreeMap<Address, Token>,
     pub classes: BTreeMap<Address, Class>,
     pub now: Moment,
@@ -535,11 +579,19 @@ impl<'a> Known<'a> {
         let now = chain.now()?;
         let me = &e.account;
         let mut payees = vec![];
+        let mut names: Vec<[u8; 32]> = vec![];
+        let mut calls: Vec<(Address, String)> = vec![];
         let mut assets: Vec<Address> = vec![];
         for a in requests(e, fire).into_iter().flatten() {
             match act(me, &fire.guard, &a.call) {
                 Act::Pay { to: Some(to), .. } => payees.push(theirs::hash(&to)?),
-                Act::Other => assets.extend(mentioned(&a.call.args).unwrap_or_default()),
+                Act::Other => {
+                    assets.extend(mentioned(&a.call.args).unwrap_or_default());
+                    for v in named(&a.call.args).unwrap_or_default() {
+                        names.push(theirs::hash(&v)?);
+                    }
+                    calls.push((a.call.contract, a.call.func));
+                }
                 _ => {}
             }
         }
@@ -552,23 +604,46 @@ impl<'a> Known<'a> {
                 tokens.insert(a, t);
             }
         }
+        let mut programs = BTreeMap::new();
+        for a in assets.iter().chain(calls.iter().map(|c| &c.0)) {
+            if let Some(p) = chain.program(a)? {
+                programs.insert(a.clone(), p);
+            }
+        }
         let classes = match &fire.passport {
-            Some(p) => classes(chain, p, &assets, &tokens, now)?,
+            Some(p) => classes(chain, p, &assets, &tokens, &programs, now)?,
             None => BTreeMap::new(),
         };
-        let key = |h: &[u8; 32]| {
-            vec![
-                name("Paid"),
-                Val::Address(me.clone()),
-                Val::Bytes(h.to_vec()),
-            ]
+        let kept = |kind: &str, list: &[[u8; 32]]| {
+            let key =
+                |h: &[u8; 32]| vec![name(kind), Val::Address(me.clone()), Val::Bytes(h.to_vec())];
+            chain.stored(&fire.guard, list.iter().map(key).collect())
         };
-        let paid = chain.stored(&fire.guard, payees.iter().map(key).collect())?;
-        let paid = payees.into_iter().zip(paid).filter(|p| p.1.is_some());
+        let there = |kind: &str, list: &[[u8; 32]]| -> R<Vec<[u8; 32]>> {
+            let found = kept(kind, list)?;
+            let both = list.iter().zip(found);
+            Ok(both.filter(|x| x.1.is_some()).map(|x| *x.0).collect())
+        };
+        // Whoever is paid is known in a call too, but not the other way round.
+        payees.extend(names.iter().copied());
+        let functions = calls
+            .iter()
+            .map(|(at, f)| {
+                let (at, f) = (Val::Address(at.clone()), name(f));
+                Ok(sha256(&[b"QSFN", &theirs::raw(&at)?, &theirs::raw(&f)?]))
+            })
+            .collect::<R<Vec<_>>>()?;
+        let used = kept("Used", &functions)?;
+        let again = calls.into_iter().zip(used).filter(|((at, _), then)| {
+            let now = programs.get(at).map(|p| p.code.as_slice());
+            now.is_some() && then.as_ref().and_then(|v| v.bytes()) == now
+        });
         Ok(Known {
             me,
             fire,
-            paid: paid.map(|p| p.0).collect(),
+            paid: there("Paid", &payees)?,
+            named: there("Named", &names)?,
+            again: again.map(|x| x.0).collect(),
             tokens,
             classes,
             now,
@@ -598,11 +673,56 @@ impl<'a> Known<'a> {
             || plain(to).is_some_and(|a| self.fire.known.contains(a))
             || theirs::hash(to).is_ok_and(|h| self.paid.contains(&h))
     }
+    /// Whom a call names that this account has never dealt with. `None`: it can't
+    /// be read well enough to say so.
+    fn strangers(&self, list: &[Val]) -> Option<Vec<Val>> {
+        let f = self.fire;
+        let known = |v: &Val| {
+            self.knows(v)
+                || theirs::hash(v).is_ok_and(|h| self.named.contains(&h))
+                || plain(v).is_some_and(|a| {
+                    f.callable.contains(a)
+                        || f.budgets.iter().any(|b| b.0 == *a)
+                        || self.classes.get(a) == Some(&Class::Vouched)
+                })
+        };
+        let mut all = named(list)?;
+        all.retain(|v| !known(v));
+        Some(all)
+    }
     fn fits(&self, token: &Address, amount: i128) -> bool {
+        let spent = |b: &(Address, i128, i128, Moment)| {
+            if b.3.reached(self.now) {
+                0
+            } else {
+                b.2.max(0)
+            }
+        };
+        // In hundredths of a percent, rounded up, of every other budget.
+        let others: i128 = self
+            .fire
+            .budgets
+            .iter()
+            .filter(|b| b.0 != *token)
+            .map(|b| match spent(b).checked_mul(10_000) {
+                Some(n) if spent(b) < b.1 => (n + b.1 - 1) / b.1,
+                _ if spent(b) == 0 => 0,
+                _ => 10_000,
+            })
+            .sum();
         let budget = self.fire.budgets.iter().find(|b| b.0 == *token);
-        budget.is_some_and(|(_, limit, spent, resets)| {
-            let spent = if resets.reached(self.now) { 0 } else { *spent };
-            amount >= 0 && amount <= limit.saturating_sub(spent).max(0)
+        budget.is_some_and(|b| {
+            let after = match spent(b).checked_add(amount) {
+                Some(n) if amount >= 0 => n,
+                _ => return false,
+            };
+            let share = match self.fire.trip_percent as i128 {
+                0 => 10_000,
+                p => (100 * p - others).clamp(0, 10_000),
+            };
+            // `after ≤ limit × share ÷ 10,000`, without a product that is too big.
+            let (whole, rest) = (b.1 / 10_000, b.1 % 10_000);
+            after <= whole * share + rest * share / 10_000
         })
     }
 
@@ -621,11 +741,19 @@ impl<'a> Known<'a> {
                     | if self.fits(&token, amount) { 0 } else { LARGE }
             }
             Act::Other => {
-                let listed =
-                    self.fire.callable.contains(&c.contract) && !MONEY.contains(&c.func.as_str());
+                let listed = self.fire.callable.contains(&c.contract)
+                    && self
+                        .again
+                        .iter()
+                        .any(|(at, f)| *at == c.contract && *f == c.func);
                 (if listed { 0 } else { CALLS })
+                    | if self.strangers(&c.args).is_some_and(|l| l.is_empty()) {
+                        0
+                    } else {
+                        NEW_PAYEE
+                    }
                     | match self.worst(&c.args) {
-                        Class::Fine => 0,
+                        Class::Fine | Class::Vouched => 0,
                         _ => ASSET,
                     }
             }
@@ -729,6 +857,22 @@ impl<'a> Known<'a> {
                     self.who(&contract)
                 ));
                 r.ask("the contract", &c.contract);
+                match self.strangers(&c.args) {
+                    None => r
+                        .warnings
+                        .push("whom this call names can't be read, so it can be anybody".into()),
+                    Some(l) => {
+                        for v in l {
+                            r.say(format!(
+                                "   it names {}. This account has never dealt with that",
+                                show(&v)
+                            ));
+                            if let Some(a) = plain(&v) {
+                                r.ask("the address it names", a);
+                            }
+                        }
+                    }
+                }
                 for a in mentioned(&c.args).unwrap_or_default() {
                     let token = self
                         .tokens

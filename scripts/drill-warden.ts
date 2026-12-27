@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { Keypair } from "@stellar/stellar-sdk";
-import { type ChainMoment, type GuardMandate, type Keys, type Perimeter, ROLE, Vault, type VaultPolicy, balanceOf, createGuarded, footprintOf, landGuardRefusal, paidKey, paymentCall } from "../packages/guard/src/index.ts";
+import { type ChainMoment, type GuardMandate, type Keys, type Perimeter, ROLE, Vault, type VaultPolicy, balanceOf, createGuarded, dealKeys, footprintOf, landGuardRefusal, paymentCall, trapTag } from "../packages/guard/src/index.ts";
 import { fromHex, ozEd25519, transferArgs } from "../packages/sdk/src/index.ts";
 import { RpcChain } from "../packages/watchtower/src/chain.ts";
 import { type Alert, Warden, Watchtower, digestGuarded } from "../packages/watchtower/src/index.ts";
@@ -59,7 +59,7 @@ assert(store.guarded().includes(a.id), "the tower didn't find the account");
 assert.deepEqual(about(a.id), [], "an alarm without a reason");
 say("the tower found it by itself and has nothing to report");
 
-const mandate: GuardMandate = { token, per_call: 2n * XLM, per_day: 5n * XLM, payees: [shop.publicKey()], functions: [], until: BigInt(Math.floor(Date.now() / 1000) + 3_600), purpose: sha("a trap"), tag: sha(secret) };
+const mandate: GuardMandate = { token, per_call: 2n * XLM, per_day: 5n * XLM, payees: [shop.publicKey()], functions: [], until: BigInt(Math.floor(Date.now() / 1000) + 3_600), purpose: sha("a trap"), tag: trapTag(a.id, secret) };
 const agent = ozEd25519(d.oz_ed25519_verifier, bait);
 const plant = a.hireCall("backup", agent, mandate);
 say("the owner announces a key that is a trap, and the friend stands behind it", (await a.announce(plant, all, { address: friend.publicKey(), signer: friend })).hash);
@@ -95,7 +95,7 @@ say("the owner of the vault checks in", (await vault.checkIn({ who: payer.public
 
 await until(stolen!.ready);
 const plain = await footprintOf(qs, await a.authorize(token, "transfer", transferArgs(a.id, shop.publicKey(), XLM), all));
-const refused = await landGuardRefusal(qs, payer, await a.authorize(theft.contract, theft.func, theft.args, all), "NewPayee", plain, { touches: [a.id, a.guard], reads: [paidKey(a.guard, a.id, thief.publicKey())] });
+const refused = await landGuardRefusal(qs, payer, await a.authorize(theft.contract, theft.func, theft.args, all), "NewPayee", plain, { touches: [a.id, a.guard], reads: dealKeys(a.guard, a.id, { who: [thief.publicKey()] }) });
 say("the day of the theft comes, and the account refuses it: NewPayee", refused.hash);
 
 await until(planted!.ready);

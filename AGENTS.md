@@ -56,6 +56,8 @@ npm run app:test -- story pages passkey wallet scene               # add `chain 
 - v4 (`policy-kernel`, `quanta-guard`, `quanta-vault`, `asset-passport`, `module-registry`, `witness-verifier`, `outcome`) stands beside v1 and v2. `docs/v4/KERNEL.md` and "How a call is read" in `docs/v4/GUARD.md` are its specification. Change the page first, then the Rust, then `packages/guard/src/model.ts`, then `tools/qs-verify/src/guarded.rs`. Never copy code between them.
 - After a change of the kernel run `scripts/gen-kernel-vectors.ts`. After a change of how the guard reads calls or of the passport, run `second_reader::` with `PROPTEST_CASES=60000`.
 - `packages/guard/src/specs.generated.ts` is generated like the SDK's.
+- `contracts/call-names` is the one place that says whom a call names. The guard, the vault and the v2 account use it, the verifier doesn't. `suite/value.rs` holds the attacks on it.
+- Each claim in `claims.json` names the tests that attack it. `npm test` checks that they exist, `npm run verify` that its rows are on chain.
 - `npm run deploy:v4 -- --passport` replaces only the passport. The attesters' keys are in `.attesters.json`, which git ignores. Without them nobody can renew the votes, which run out after 180 days.
 - Guarded accounts are administered through the account's own `execute`. OpenZeppelin allows five policies and fifteen signers for each rule.
 - `wallet.spec.ts` needs a full Chromium. The headless shell can't load extensions.

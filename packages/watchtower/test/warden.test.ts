@@ -1,5 +1,4 @@
-import { FLAG, type GuardCall, type GuardMandate, type GuardNotice, type Intent, type Perimeter, ROLE, type VaultPolicy, paymentCall } from "@quantaswitch/guard";
-import { sha256 } from "@noble/hashes/sha2.js";
+import { FLAG, type GuardCall, type GuardMandate, type GuardNotice, type Intent, type Perimeter, ROLE, type VaultPolicy, paymentCall, trapTag } from "@quantaswitch/guard";
 import { Address, Keypair, StrKey, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { type Alert, type Chain, type Deed, type Guarded, type Shared, Warden, type WardenChain, Watchtower, digestGuarded, digestShared, judgeGuarded, judgeShared } from "../src/index.ts";
@@ -74,12 +73,12 @@ describe("a guarded account", () => {
   it("knows a trap from an agent", () => {
     const secret = new Uint8Array(32).fill(9);
     const hired = (last: bigint, tag: Uint8Array, until = later.secs) => guarded({ agents: [{ rule: 3, is: { threshold: 1, mandate: [{ token: XLM, tag, until } as GuardMandate], used: [{ spent: { amount: 1n, resets: later }, payments: 1, total: 1n, last }] } }] });
-    expect(keys(hired(0n, sha256(secret)), [secret])).toEqual([]);
-    expect(judgeGuarded(hired(5n, sha256(secret)), now, ME, XLM, [secret])).toMatchObject([{ key: `trap:${ACCOUNT}:3`, trap: { rule: 3, secret } }]);
-    expect(keys(hired(5n, sha256(secret)), [])).toEqual(["agent"]);
+    expect(keys(hired(0n, trapTag(ACCOUNT, secret)), [secret])).toEqual([]);
+    expect(judgeGuarded(hired(5n, trapTag(ACCOUNT, secret)), now, ME, XLM, [secret])).toMatchObject([{ key: `trap:${ACCOUNT}:3`, trap: { rule: 3, secret } }]);
+    expect(keys(hired(5n, trapTag(ACCOUNT, secret)), [])).toEqual(["agent"]);
     expect(keys(hired(5n, new Uint8Array(32)), [secret])).toEqual(["agent"]);
     // Opened already.
-    expect(keys(hired(5n, sha256(secret), 0n), [secret])).toEqual([]);
+    expect(keys(hired(5n, trapTag(ACCOUNT, secret), 0n), [secret])).toEqual([]);
   });
 
   it("hears about doors around the guard, freezes and the end of the guard", () => {

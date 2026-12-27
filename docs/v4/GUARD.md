@@ -8,6 +8,7 @@ A signature proves which key was used. It doesn't prove that the owner meant it,
 |---|---|
 | a payment to somebody known, within the day's budget | it goes through |
 | a first payment to somebody, or more than the budget | it has to be announced, and stays public for `pay_days` |
+| a call that names somebody new, or does something for the first time | the same: it is announced once, and from then on it goes through |
 | new keys, new rules, new code | public for `control_days`, and only programs that the owner's auditors know |
 | a deal with an asset that pretends to be another | never |
 | anything through a rule that the guard isn't on | such a rule can't be added |
@@ -33,7 +34,9 @@ A guardian can be a program. [The watchtower](../../packages/watchtower/src/ward
 
 An agent gets a rule of its own with a **mandate**: one token, a limit for each payment and each day, whom it may pay, which functions it may call, and until when. A prompt injection can make an agent want something else. It can't make the account do it.
 
-Every mandate has a tag, the hash of a secret. Whoever shows the secret ends the mandate and freezes the account. So a key that nobody should use can lie around as a trap, and looks like any other.
+An agent's call may name only the payees and contracts of its mandate, its token, the account and its haven, tokens with a budget, and vouched-for assets. Other names, like bytes or an `M…` address, it may use only if the owner has used them in an announced call. Its functions are bound to the code that the contract had when the mandate was given, and can't be functions of its own token or of a token with a budget.
+
+Every mandate has a tag, `sha256("QSTW" ‖ xdr(account) ‖ secret)`. Once the key has been used, whoever shows the secret ends the mandate and freezes the account. So a key that nobody should use can lie around as a trap, and looks like any other.
 
 ## How a call is read
 
@@ -62,18 +65,24 @@ Every mandate has a tag, the hash of a secret. Whoever shows the secret ends the
 | `transfer_from(anybody, me, payee, amount)` | Pay |
 | `burn(me, amount)` | Pay, to somebody new |
 | `approve(me, anybody, amount, ledger)` | Allow |
-| anything else | Call. The contract counts as listed if it is on the owner's list, and the function isn't called `transfer`, `transfer_from`, `burn`, `burn_from`, `approve`, `increase_allowance` or `set_admin` |
+| anything else | Call |
+
+**A Call is listed** if its contract is on the owner's list, the account has called this function once before after an announcement, and the contract still runs the same code as then. So there is no list of dangerous functions that somebody has to finish: `set_admin`, `transfer_ownership` or whatever a contract calls it waits in public the first time, and so does everything after an upgrade. A token with a budget can't be on the list, so it is only used in ways that count against the budget: any other call of it waits every time. The guard keeps the hash of the code (32 bytes of 1 for a classic asset) under `sha256("QSFN" ‖ xdr(contract) ‖ xdr(function))`.
+
+**A Call names** every address in its arguments, and everything else with room for an address of some chain: an address with a number behind it, bytes, text, 256-bit numbers, and symbols of more than 24 characters. An address with a number behind it is two names, with the number and without. Empty bytes and text don't count. Lists and maps are read three deep, keys and values. The account itself, its haven, its tokens with a budget, and the contracts and payees on the owner's lists are known. So is what the passport calls fine because it was vouched for, and what an announced call has named before, though that doesn't make anybody a payee. An `M…` address, bytes, text and numbers are remembered by the SHA-256 of their XDR. **Everybody else is a stranger.** More than 24 names, and anything deeper, count as a stranger too.
+
+A contract can hold money for the account in its own books and pay it to whoever its arguments name. That is why a name counts like a payee, wherever it stands.
 
 **The payee** is the haven if it is the haven or me, and known if it is on the owner's list or has been paid after an announcement. The account remembers a payee by the hash of the exact argument. A number behind an address (`M…`) makes it another payee, because behind one number is another customer of the same exchange.
 
-**The worst asset** of a Call, if the owner has chosen a passport: take every address in the arguments except me, three lists or maps deep. More than eight addresses, or anything deeper, is unknown. The passport calls each of them
+**The worst asset** of a Call, if the owner has chosen a passport: take every address in the arguments except me, three lists or maps deep. More than eight addresses, or arguments that can't be read as above, are unknown. The passport calls each of them
 
-1. fine, if it is XLM, or enough attesters vouch for it, all of them for the same issuer's domain, and none warns
+1. fine *and vouched for*, if it is XLM, or enough attesters vouch for it, all of them for the same issuer's domain, and none warns
 2. fake, if enough attesters warn
 3. unknown, if attesters have said something about it, that isn't enough, and it was verified once or isn't a classic asset
-4. fake, if it is a classic asset whose ticker looks like that of a verified one. A single attester can't change that
-5. unknown, if it is any other classic asset
-6. fine otherwise. It isn't a classic asset and nobody has said anything, so the owner's list decides
+4. fake, if its ticker looks like that of a verified asset, or has a character outside ASCII in it. No classic asset can have such a ticker, and a Cyrillic С looks like any other C. A single attester can't change either
+5. unknown, if it is any other classic asset, or its ticker has more than twelve characters
+6. fine otherwise. It has no ticker, or one that nobody else uses, and nobody has said anything, so the owner's list decides
 
 **Deploying** a contract is Opaque.
 
@@ -92,7 +101,10 @@ qs-verify sign request.txt       # reads it, asks you, and adds its signature
 
 - **A thief with every owner key can still pay people you already pay,** up to the day's budget.
 - **The day in public is worth nothing if nobody looks.** Name a guardian, better two, and one of them can be a watchtower.
-- The payment that trips the breaker goes through. The next one doesn't.
+- The payment that trips the breaker goes through, up to the line. The next one doesn't.
+- **A number can stand for somebody too:** customer 4711 of a service. The guard doesn't read numbers as names. It knows the contract and the function, and that is all.
+- It knows the code of the contract that is called. It doesn't know when a contract behind that one is upgraded.
+- A call that is known can still be a bad deal: a loan that somebody else will liquidate, or a trade at a bad price. The guard decides before a call and sees no result. The [account of version 2](../v2/README.md) and the [vault](./VAULT.md) weigh what they hold before and after.
 - The guard sees what a call asks this account for. It doesn't see what a listed contract does with the money afterwards. For that there is [`outcome`](../../contracts/outcome/src/lib.rs), which checks the balances at the end.
 - Owners administer it through the account's `execute`, so an account without one can't use it.
 - It isn't audited, and it runs on testnet.

@@ -23,7 +23,7 @@ export interface Rules { knownOnly: boolean; verifiedOnly: boolean; tripPercent:
 export type Act =
   | { is: "pay"; amount: bigint; payee: "haven" | "known" | "new" }
   | { is: "allow"; amount: bigint; ledgers: number }
-  | { is: "call"; listed: boolean; asset: "fine" | "unknown" | "fake" }
+  | { is: "call"; listed: boolean; stranger: boolean; asset: "fine" | "unknown" | "fake" }
   | { is: "settings"; stricter: boolean; code: boolean; attested: boolean }
   | { is: "protect" }
   | { is: "opaque" };
@@ -37,12 +37,14 @@ export interface Input {
   witness: number | undefined;
   act: Act;
   window: Window | undefined;
+  /** What is used of the day's other budgets, added up, in hundredths of a percent. */
+  others: number;
   breaker: Breaker;
   announced: boolean;
 }
 
 export type Answer =
-  | { is: "yes"; flags: number; window: Window | undefined; breaker: Breaker; usesNotice: boolean; learnsPayee: boolean; trips: boolean }
+  | { is: "yes"; flags: number; window: Window | undefined; breaker: Breaker; usesNotice: boolean; learns: boolean; trips: boolean }
   | { is: "wait"; reason: Reason; notice: "payment" | "control" }
   | { is: "no"; reason: Reason };
 
@@ -52,7 +54,26 @@ export const current = (w: Window, now: Clock, day: bigint): Window => (reached(
 export const left = (w: Window) => (w.limit > w.spent ? w.limit - w.spent : 0n);
 export const frozen = (b: Breaker, now: Clock) => !reached(b.until, now);
 
-const fits = (i: Input, amount: bigint) => i.window !== undefined && amount <= left(current(i.window, i.now, i.rules.day));
+const FULL = 10_000;
+const lower = (a: number, b: number) => Math.max(0, Math.min(FULL, a - b));
+
+/** Hundredths of a percent of a budget, rounded up. */
+export function used(spent: bigint, limit: bigint): number {
+  if (spent <= 0n) return 0;
+  if (spent >= limit || spent * 10_000n >= 1n << 127n) return FULL;
+  return Number((spent * 10_000n + limit - 1n) / limit);
+}
+/** How far one token may go today, and where everything stops. */
+export const line = (limit: bigint, percent: number, others: number) => ({
+  most: percent ? (limit * BigInt(lower(100 * percent, others))) / 10_000n : limit,
+  trips: percent ? (limit * BigInt(lower(90 * percent, others))) / 10_000n : undefined,
+});
+
+function fits(i: Input, amount: bigint): boolean {
+  if (i.window === undefined) return false;
+  const w = current(i.window, i.now, i.rules.day);
+  return amount <= left(w) && w.spent + amount <= line(w.limit, i.rules.tripPercent, i.others).most;
+}
 
 export function dangers(i: Input): number {
   const a = i.act;
@@ -66,7 +87,7 @@ export function dangers(i: Input): number {
     case "settings":
       return FLAG.control + (a.code ? FLAG.code : 0);
     case "call":
-      return (a.listed ? 0 : FLAG.calls) + (a.asset === "fine" ? 0 : FLAG.asset);
+      return (a.stranger ? FLAG.newPayee : 0) + (a.listed ? 0 : FLAG.calls) + (a.asset === "fine" ? 0 : FLAG.asset);
     case "pay":
       if (a.payee === "haven" || a.amount === 0n) return 0;
       return (a.payee === "new" ? FLAG.newPayee : 0) + (a.amount >= 0n && fits(i, a.amount) ? 0 : FLAG.large);
@@ -77,7 +98,7 @@ const no = (reason: Reason): Answer => ({ is: "no", reason });
 const wait = (reason: Reason, notice: "payment" | "control" = "payment"): Answer => ({ is: "wait", reason, notice });
 
 /** Yes, with what follows from it. `charged` is the window after a payment. */
-function yes(i: Input, how: { paid?: true; charged?: Window; usesNotice?: true; learnsPayee?: boolean } = {}): Answer {
+function yes(i: Input, how: { paid?: true; charged?: Window; usesNotice?: true; learns?: boolean } = {}): Answer {
   const { tripPercent, tripCount, day } = i.rules;
   let breaker = i.breaker;
   let trips = false;
@@ -85,11 +106,11 @@ function yes(i: Input, how: { paid?: true; charged?: Window; usesNotice?: true; 
     if (reached(breaker.resets, i.now)) breaker = { ...breaker, payments: 0, resets: after(i.now, day) };
     breaker = { ...breaker, payments: breaker.payments + 1 };
     const w = how.charged;
-    trips =
-      (w !== undefined && tripPercent > 0 && w.spent * 100n >= w.limit * BigInt(tripPercent)) || (tripCount > 0 && breaker.payments >= tripCount);
+    const stop = w && line(w.limit, tripPercent, i.others).trips;
+    trips = (stop !== undefined && w!.spent >= stop) || (tripCount > 0 && breaker.payments >= tripCount);
     if (trips) breaker = { ...breaker, payments: 0, until: after(i.now, day) };
   }
-  return { is: "yes", flags: dangers(i), window: how.charged, breaker, usesNotice: how.usesNotice ?? false, learnsPayee: how.learnsPayee ?? false, trips };
+  return { is: "yes", flags: dangers(i), window: how.charged, breaker, usesNotice: how.usesNotice ?? false, learns: how.learns ?? false, trips };
 }
 
 function act(i: Input): Answer {
@@ -105,8 +126,9 @@ function act(i: Input): Answer {
   if (a.is === "call") {
     if (ice) return no(REASON.frozen);
     if (a.asset === "fake") return no(REASON.fakeAsset);
-    if (announced) return yes(i, { usesNotice: true });
+    if (announced) return yes(i, { usesNotice: true, learns: a.stranger || !a.listed });
     if (a.asset === "unknown" && i.rules.verifiedOnly) return wait(REASON.unknownAsset);
+    if (a.stranger) return wait(REASON.newPayee);
     return a.listed ? yes(i) : wait(REASON.unknownContract);
   }
   if (a.amount < 0n) return no(REASON.amount);
@@ -119,7 +141,7 @@ function act(i: Input): Answer {
   if (a.payee === "haven") return yes(i);
   if (ice) return no(REASON.frozen);
   if (a.amount === 0n) return yes(i);
-  if (announced) return yes(i, { paid: true, usesNotice: true, learnsPayee: a.payee === "new" });
+  if (announced) return yes(i, { paid: true, usesNotice: true, learns: a.payee === "new" });
   if (a.payee === "new" && i.rules.knownOnly) return wait(REASON.newPayee);
   if (i.window === undefined) return wait(REASON.noBudget);
   if (!fits(i, a.amount)) return wait(REASON.overBudget);

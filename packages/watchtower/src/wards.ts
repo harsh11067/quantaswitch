@@ -77,8 +77,7 @@ export class RpcWards implements WardenChain {
     if (!this.#ours.has(id)) this.#ours.set(id, (await executableOf(this.#qs.server, id)) === this.#o.vaultWasm);
     if (!this.#ours.get(id)) return undefined;
     const v = new Vault(this.#qs, id);
-    const [policy, state, lastSeen, intents, liveUntil] = await Promise.all([v.policy(), v.state(), v.lastSeen(), v.intents(), this.#liveUntil(id)]);
-    const open = await Promise.all(intents.filter((i) => i.status === 0).map(async (i) => ({ id: i.id, intent: i, needs: await v.needs(i.id) })));
+    const [policy, state, lastSeen, open, liveUntil] = await Promise.all([v.policy(), v.state(), v.lastSeen(), v.open(), this.#liveUntil(id)]);
     return { id, policy, state, lastSeen, open, liveUntil };
   }
 

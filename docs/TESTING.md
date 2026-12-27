@@ -2,8 +2,10 @@
 
 | Layer | Where | Status |
 |---|---|---|
-| Contract tests, with really signed authorization entries | `contracts/tests` | 382 tests pass: 105 for version 1, 170 for version 2, the shield and the Lifeboat, 107 for the guard, the vault and the passport |
-| The firewall for everybody's accounts | `suite/kernel.rs`, `guard.rs`, `vault.rs`, `passport.rs`, `outcome.rs`, `second_reader.rs` | 107 of the tests above. The guard runs on OpenZeppelin's own account, natively and as compiled code |
+| Contract tests, with really signed authorization entries | `contracts/tests` | 405 tests pass |
+| Attacks through other contracts | `suite/value.rs` | 17 attacks by name, among them all seven of the [second review](./AUDIT.md#a-second-review), and two random ones in which a thief with every key tries to get money out before the public day is over |
+| Every claim | [CLAIMS.md](./CLAIMS.md), `claims.json` | each names the tests that attack it. `npm test` fails if one is missing |
+| The firewall for everybody's accounts | `suite/kernel.rs`, `guard.rs`, `vault.rs`, `passport.rs`, `outcome.rs`, `second_reader.rs` | The guard runs on OpenZeppelin's own account, natively and as compiled code |
 | The same question to two programs | see [below](#two-answers-to-one-question) | 400,000 requests to both kernels, 60,000 to the guard and `qs-verify`, 600 policies to the app and the vault. No difference |
 | Authorization matrix | table in `docs/ARCHITECTURE.md` §2.5, parsed by `suite/matrix.rs` | every cell, allowed and denied |
 | Property tests of the invariants | `suite/invariants.rs`, `suite/rescue_invariants.rs`, `suite/shield_invariants.rs` | random operation sequences. For v2: random fights between an owner, a thief with some of the keys, guardians, a helper and strangers. Another one is about payments in two-key mode and knows which keys really signed. For the shield: a thief nobody watches, contracts that change their mind, a stolen mandate, the breaker, and `M…` addresses |
@@ -13,7 +15,7 @@
 | OpenZeppelin adapter against OpenZeppelin's own account and verifier | `suite/oz.rs`, code in `contracts/tests/oz` | canary trip, thresholds, wrong keys, unusable setups |
 | Compiled wasm, not only native code | `suite/wasm.rs` | factory, address binding, costs |
 | Mutation testing | see below | 2,735 that compile. 2,718 are caught, the other 17 change no answer |
-| SDK, sponsor, watchtower, radar, CLI, app | `packages/*/test`, `app/test` | 209 tests pass |
+| SDK, sponsor, watchtower, radar, CLI, app | `packages/*/test`, `app/test` | 225 tests pass |
 | Web app in Chromium, production build | `app/e2e`: `story`, `pages`, `scene`, `passkey` | 16 tests pass. Every page is also checked with axe-core and at phone width |
 | Web app on testnet: ceremony, attacks, Q-Day, recovery sheet, passkey, guardians with veto, Radar, canaries, live events, proof | `app/e2e`: `chain`, `live` | 7 tests pass |
 | Web app on testnet, version 2 and Lifeboat: a sleeping account carried to its haven, a theft in two-key mode, a theft stopped by the owner, slowed by a guardian, and stopped by the Sentinel while the owner sleeps, the stage of any account, the release dossiers, a dormancy plan | `app/e2e/rescue.spec.ts` | 8 tests pass |
@@ -22,7 +24,7 @@
 | Web app with the real Freighter/Varial extension on testnet | `app/e2e/wallet.spec.ts`, see below | passes with version 5.55.0 |
 | Fuzzing | `fuzz`, see below | 5 targets, nothing found |
 | Old code against new code: Differential Authorization Replay | `tools/dar`, see below | 21,336 requests per release |
-| Testnet end to end | `npm run demo`, `npm run demo:v2`, `npm run demo:v4` → `proof.json` | 35, 62 and 60 steps, 12, 22 and 33 of them refused as expected |
+| Testnet end to end | `npm run demo`, `npm run demo:v2`, `npm run demo:v4` → `proof.json` | 35, 62 and 66 steps, 12, 22 and 36 of them refused as expected |
 | The watchtower against a real theft on testnet | `npm run drill:sentinel` | finds the account, freezes it, reports |
 | A backup tower that was never told about an account | `npm run drill:backup` | finds it on the ledger and carries it to its haven, in 80 seconds |
 | The watchtower as a guardian | `npm run drill:warden` | calls off a theft from a guarded account, opens a planted key, and reports on a vault |
@@ -140,8 +142,8 @@ An upgrade of an account's code is safe only if nobody gains a right by it. `too
 
 | Release in the drill | Refusals that became permissions |
 |---|---|
-| 2.1.0, a harmless change | 0 |
-| 2.2.0, which drops the instant budget on purpose | 98 |
+| 3.1.0, the version with the shield | 0 |
+| 3.2.0, which drops the instant budget on purpose | 98 |
 
 It finds changes only within the requests it asks. It doesn't prove that two versions are equal.
 

@@ -60,7 +60,7 @@ A mandate is a key for an agent, with a purpose: whom it may pay, which function
 | Every other request | 15 minutes |
 | The break-glass sheet | 7 days, so that it works on a bad day |
 
-A signature collected today is worth nothing next week. This holds for every account of release 3.0.0, shield or not.
+A signature collected today is worth nothing next week. This holds for every account from release 3.0.0 on, shield or not.
 
 ## What must always hold
 
@@ -69,9 +69,9 @@ The names are those of the plan, [TESTS-V3](./pack/TESTS-V3.md). The wording is 
 | | With the shield on | Tested by |
 |---|---|---|
 | K1 | No signature gives anyone an allowance directly. Through the queue it lasts at most a week | `shield.rs` |
-| K2 | Other contracts are called only through `execute` or a mandate that names the call | `shield.rs`, `rescue_scope.rs` |
+| K2 | Other contracts are called only through `execute` or a mandate that names the call. The first use of a function waits in public, and so does a call that names somebody new, or that meets other code than last time | `shield.rs`, `value.rs` |
 | K3 | What leaves at once in a day is never more than the budget, however it leaves | `rescue_invariants.rs`, `plans_keep_their_word` |
-| K4 | After the breaker trips, only the haven gets money until the freeze ends or a colder key lifts it. The payment that trips it still goes through | `breaker` |
+| K4 | After the breaker trips, only the haven gets money until the freeze ends or a colder key lifts it. The payment that trips it still goes through, but nothing leaves beyond the line, which counts all tokens together | `breaker`, `value.rs` |
 | K5 | A thief with the Ed25519 key brings nothing to an address that a colder key hasn't paid, whatever they do and however long nobody looks | `quiet_thief` |
 | K6 | With a verifier, no request with a flag passes without its signature over at least those flags | `shield.rs`, `vectors/witness.json` |
 | K7 | The verifier's signature alone does nothing | `shield.rs` |
@@ -87,8 +87,8 @@ K9 differs from the plan. There, the first use of a honey key froze the account 
 ## What it can't do
 
 - **Both keys stolen.** Whoever has the ML-DSA key too can start a first payment. It leaves after a public day unless someone calls it off.
-- **`execute` watches the tokens it was told about**: those with a budget or a bound. A token you hold and never named can leave through a plan you signed. The verifier says so.
-- **The breaker lets the payment that trips it through,** and it lets go after a day. It turns twenty minutes of theft into one payment per day, and doesn't end it.
+- **`execute` watches what it knows of**: tokens with a budget or a bound, what plans have brought in, and what the plan names. A token that came in by itself and that nobody mentions can leave through a plan you signed.
+- **The breaker lets the payment that trips it through,** up to its line, and it lets go after a day. It turns twenty minutes of theft into one payment per day, and doesn't end it.
 - **A tripwire has to work once.** What it may pay is bait and can be lost. If nobody runs a watchtower that knows the secret, it is only a small mandate.
 - **A verifier on the same device** shares its fate. It helps on another one.
 - **It doesn't help against yourself.** An owner who is fooled, controls the verifier and ignores what it says signs the theft.

@@ -299,7 +299,7 @@ const save = (name: string, text: string, type: string) => {
 function Audit({ s, v }: { s: Session; v: VaultView }) {
   const [said, setSaid] = useState<string>();
   const [asking, setAsking] = useState(false);
-  const closed = v.intents.filter((i) => i.status !== 0);
+  const closed = v.intents.filter((i) => i.status !== 0 || i.reason === "Expired");
   const get = async (kind: "csv" | "json") => {
     setAsking(true);
     try {
@@ -323,7 +323,7 @@ function Audit({ s, v }: { s: Session; v: VaultView }) {
       <p className="small" aria-live="polite">{said ?? "\u00a0"}</p>
       {closed.length > 0 && (
         <ul className="steps">
-          {closed.slice(0, 8).map((i) => <li key={`${i.id}`}><span>{i.words}</span><b>{i.status === 1 ? "Done" : "Rejected"}</b><small>Started by {s.name(i.by)}{i.approvals.length ? `, approved by ${i.approvals.map(s.name).join(", ")}` : ""}</small></li>)}
+          {closed.slice(0, 8).map((i) => <li key={`${i.id}`}><span>{i.words}</span><b>{i.status === 1 ? "Done" : i.status === 2 ? "Rejected" : "Ran out"}</b><small>Started by {s.name(i.by)}{i.approvals.length ? `, approved by ${i.approvals.map(s.name).join(", ")}` : ""}</small></li>)}
         </ul>
       )}
     </section>

@@ -100,7 +100,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       return { account: v.hot.id, lost: await loot(l) };
     },
     async shielded(l) {
-      const v = await l.vault({ day: 60n, shield: { trip_percent: 30 } });
+      const v = await l.vault({ day: 60n, shield: { trip_percent: 40 } });
       const fresh = Keypair.random().publicKey();
       await l.create({ [fresh]: 2n });
       const first = await l.did("owner", "Long before the attack, the thief is an ordinary customer: the owner approves a first payment of 1 XLM", v.queue(me(l), 1n, v.owner));
@@ -264,8 +264,8 @@ export const SCENARIOS: Record<string, Scenario> = {
     async baseline(l) {
       const v = await l.vault({ day: 600n });
       const m = await market(l);
-      const signed = await v.hot.sign(m.id, "swap", m.swap(v.hot.id, 50n), v.owner);
-      l.said("owner", "The wallet simulates a swap of 50 XLM for 50 GOLD. It looks right, and the owner signs");
+      const signed = await v.hot.sign(m.id, "swap", m.swap(v.hot.id, 50n), v.both);
+      l.said("owner", "The wallet simulates a swap of 50 XLM for 50 GOLD. It looks right, and the owner signs with both keys");
       await l.did("thief", "The thief turns the market crooked", m.turn());
       await l.did("owner", "The signed swap runs. The market takes 50 XLM and gives nothing", l.qs.submitter.submit(signed));
       return { account: v.hot.id, lost: await l.balance(m.id) };
@@ -284,7 +284,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       const { calls, bounds } = plan(50n);
       const signed = await v.signCall("execute", { calls, bounds }, v.both, 110);
       l.said("owner", "The wallet simulates a swap of 50 XLM for 50 GOLD. The owner signs “at most 50 XLM out, at least 50 GOLD in”");
-      const direct = await v.hot.sign(m.id, "swap", m.swap(v.hot.id, 50n), v.owner);
+      const direct = await v.hot.sign(m.id, "swap", m.swap(v.hot.id, 50n), v.both);
       await l.did("thief", "The thief turns the market crooked", m.turn());
       await l.refused("owner", "The signed swap runs, no GOLD arrives, and everything is undone", "EffectBound", v.hot, signed, { paid: [m.id, l.net.token] });
       await l.refused("thief", "The same swap without bounds, as other wallets sign it", "ViaExecute", v.hot, direct, { paid: [m.id, l.net.token] });

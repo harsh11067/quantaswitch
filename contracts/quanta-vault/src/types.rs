@@ -151,7 +151,8 @@ pub struct Policy {
     pub tiers: Vec<Tier>,
     /// Payees that count as known from the start.
     pub payees: Vec<Address>,
-    /// Contracts that may be called like paying somebody known.
+    /// Contracts that may be called like paying somebody known, as soon as the
+    /// admins have allowed the same function once.
     pub callable: Vec<Address>,
     /// Can be reached in a freeze, by one freezer.
     pub haven: Option<Address>,
@@ -348,6 +349,11 @@ pub enum Key {
     State,
     Intent(u64),
     Paid(Address),
+    /// Somebody or something that a plan has named, by the hash of its XDR. That
+    /// doesn't make them a payee.
+    Named(BytesN<32>),
+    /// A function that a plan has used, and the code that did it.
+    Used(BytesN<32>),
     Released(u32, Address),
 }
 

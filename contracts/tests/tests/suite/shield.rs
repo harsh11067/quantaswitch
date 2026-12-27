@@ -838,7 +838,9 @@ fn the_account_freezes_itself_when_too_much_leaves() {
     }
     .on(&v);
     v.propose(v.cp(), By::Owner, Change::Shield(s)).unwrap();
-    v.pay(v.c(), &v.thief, 49).unwrap();
+    v.pay(v.c(), &v.thief, 44).unwrap();
+    // The line is 50, and nothing gets across it at once.
+    fails2!(v.pay(v.c(), &v.thief, 7), trap UseQueue, v, v.c(), 7);
     v.pay(v.c(), &v.thief, 1).unwrap();
     fails2!(v.pay(v.c(), &v.thief, 1), trap Frozen, v, v.c(), 1);
     let q = v.queue(v.p(), By::Owner, &v.thief, 1);
@@ -850,9 +852,9 @@ fn the_account_freezes_itself_when_too_much_leaves() {
     fails2!(v.own(v.p(), "unfreeze", (By::Owner,)), NotFrozen);
     // The next payment of the same day trips it again.
     v.pay(v.c(), &v.thief, 1).unwrap();
-    assert!(v.pay(v.c(), &v.thief, 1).is_err());
+    fails2!(v.pay(v.c(), &v.thief, 1), trap Frozen, v, v.c(), 1);
     v.advance(DAY);
-    v.pay(v.c(), &v.thief, 49).unwrap();
+    v.pay(v.c(), &v.thief, 44).unwrap();
 }
 
 #[test]
@@ -860,11 +862,12 @@ fn and_when_many_small_payments_leave() {
     let v = V2::armed();
     let s = Shield2 { count: 3, ..NONE }.on(&v);
     v.propose(v.cp(), By::Owner, Change::Shield(s)).unwrap();
-    let hour = DAY.div_ceil(24);
     for _ in 0..3 {
         v.pay(v.c(), &v.thief, 1).unwrap();
+        // Waiting a few hours in between doesn't help.
+        v.advance(DAY / 3);
         v.pay(v.c(), &v.thief, 1).unwrap();
-        v.advance(hour);
+        v.advance(DAY);
     }
     for _ in 0..3 {
         v.pay(v.c(), &v.thief, 1).unwrap();
@@ -890,7 +893,12 @@ fn a_plan_can_trip_the_breaker_too() {
 
 // ---- mandates and traps -----------------------------------------------------
 
-fn mandate(v: &V2, key: &Ed, payees: &[&Address], secret: Option<&BytesN<32>>) -> MandateParams {
+pub fn mandate(
+    v: &V2,
+    key: &Ed,
+    payees: &[&Address],
+    secret: Option<&BytesN<32>>,
+) -> MandateParams {
     let env = &v.env;
     let hash = |label: &[u8; 4], more: &[Bytes]| -> BytesN<32> {
         let mut b = Bytes::from_slice(env, label);

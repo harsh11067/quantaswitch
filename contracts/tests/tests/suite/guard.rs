@@ -104,6 +104,12 @@ fn several_payments_in_one_request_count_together() {
         let e = g.sign_tree(tree, 0, E);
         g.w.submit(&[e], &market, "swap", args)
     };
+    // The market is on the list, and this account has never used it.
+    no!(g, swap(70), NewPayee);
+    let (sell, buy) = (g.w.token.clone(), g.w.other_token.clone());
+    let first = (g.acct.clone(), sell, buy, 70i128).into_val(env);
+    g.announce(E, &g.call_of(&market, "swap", first)).unwrap();
+    g.wait(DAY);
     swap(70).unwrap();
     no!(g, swap(31), OverBudget);
     swap(30).unwrap();
@@ -454,7 +460,8 @@ fn stricter_works_at_once_and_looser_waits() {
     no!(g, set(&g, &back), Settings);
     g.wait(2 * DAY);
     set(&g, &back).unwrap();
-    g.pay(E, &g.alice, 89).unwrap();
+    no!(g, g.pay(E, &g.alice, 81), OverBudget);
+    g.pay(E, &g.alice, 80).unwrap();
 }
 
 #[test]
@@ -673,42 +680,62 @@ fn burning_and_taking_are_paying() {
     no!(
         g,
         g.call(0, E, &token, "transfer_from", take, &[]),
-        UnknownContract
+        NewPayee
     );
 }
 
 #[test]
-fn unreadable_money_functions_get_no_benefit_from_a_list() {
+fn a_list_is_worth_nothing_to_a_stranger_or_a_first_call() {
     let g = Guarded::new(|g, p| p.callable = vec![g.env(), g.w.other_token.clone()]);
     let env = g.env();
-    let odd: [(&str, Vec<Val>); 5] = [
-        ("transfer", (g.acct.clone(), g.thief.clone()).into_val(env)),
+    let (new, first) = (G::NewPayee, G::UnknownContract);
+    let odd: [(&str, G, Vec<Val>); 5] = [
         (
             "transfer",
+            new,
+            (g.acct.clone(), g.thief.clone()).into_val(env),
+        ),
+        (
+            "transfer",
+            new,
             (g.thief.clone(), g.alice.clone(), 5i128).into_val(env),
         ),
-        ("approve", (g.acct.clone(),).into_val(env)),
-        ("set_admin", (g.thief.clone(),).into_val(env)),
+        ("approve", first, (g.acct.clone(),).into_val(env)),
+        ("set_admin", new, (g.thief.clone(),).into_val(env)),
         (
             "burn_from",
+            first,
             (g.acct.clone(), g.acct.clone(), 5i128).into_val(env),
         ),
     ];
-    for (f, args) in odd {
-        let p = g
-            .client()
-            .preview(&g.acct, &g.call_of(&g.w.other_token, f, args));
-        assert_eq!(p.reason, G::UnknownContract as u32, "{f}");
-        assert_eq!(p.flags, flag::CALLS);
-        assert_eq!(p.wait_secs, Some(DAY));
+    for used in [false, true] {
+        for (f, why, args) in odd.clone() {
+            let p = g
+                .client()
+                .preview(&g.acct, &g.call_of(&g.w.other_token, f, args));
+            let flags = if used { 0 } else { flag::CALLS };
+            if why == new {
+                assert_eq!(p.reason, new as u32, "{f}");
+                assert_eq!(p.flags, flags | flag::NEW_PAYEE, "{f}");
+                assert_eq!(p.wait_secs, Some(DAY));
+            } else {
+                assert_eq!((p.now, p.flags), (used, flags), "{f}");
+            }
+        }
+        // From here on, none of it is new to the account. The thief still is.
+        for (f, ..) in &odd {
+            g.familiar(&g.w.other_token, f);
+        }
     }
     let minus: Vec<Val> = (g.acct.clone(), g.alice.clone(), -5i128).into_val(env);
     let p = g
         .client()
         .preview(&g.acct, &g.call_of(&g.w.token, "transfer", minus));
     assert_eq!((p.reason, p.wait_secs), (G::Amount as u32, None));
-    // Another function of the listed contract is fine.
+    // A function that names nobody waits once.
     let c = g.call_of(&g.w.other_token, "anything", vec![env]);
+    assert!(!g.client().preview(&g.acct, &c).now);
+    g.familiar(&g.w.other_token, "anything");
     assert!(g.client().preview(&g.acct, &c).now);
     let c = g.call_of(&g.thief, "anything", vec![env]);
     assert_eq!(
@@ -723,16 +750,20 @@ fn a_disguise_is_read_as_what_it_is() {
     let g = Guarded::new(|g, p| p.callable = vec![g.env(), g.w.other_token.clone()]);
     let env = g.env();
     let listed = g.w.other_token.clone();
+    for f in ["vote", "burn", "approve"] {
+        g.familiar(&listed, f);
+    }
     let see = |to: &Address, f: &str, args: Vec<Val>| {
         let p = g.client().preview(&g.acct, &g.call_of(to, f, args));
         (p.now, p.reason)
     };
-    let (yes, unknown) = ((true, 0), (false, G::UnknownContract as u32));
+    let (yes, stranger) = ((true, 0), (false, G::NewPayee as u32));
+    let unknown = (false, G::UnknownContract as u32);
     let pay: Vec<Val> = (g.acct.clone(), g.alice.clone(), 5i128).into_val(env);
     let inside: Vec<Val> = (g.w.token.clone(), Symbol::new(env, "transfer"), pay).into_val(env);
     // The account's own `execute` is what it carries. Somebody else's isn't.
     assert_eq!(see(&g.acct, "execute", inside.clone()), yes);
-    assert_eq!(see(&g.thief, "execute", inside.clone()), unknown);
+    assert_eq!(see(&listed, "execute", inside.clone()), unknown);
     let why = see(&g.acct, "remove_policy", inside.clone());
     assert_eq!(why, (false, G::Settings as u32));
     let mut longer = inside;
@@ -743,17 +774,22 @@ fn a_disguise_is_read_as_what_it_is() {
     let two: Vec<Val> = (g.acct.clone(), 5i128).into_val(env);
     let four =
         |who: &Address| -> Vec<Val> { (who.clone(), g.thief.clone(), 5i128, 9u32).into_val(env) };
-    assert_eq!(see(&listed, "vote", two), yes);
-    assert_eq!(see(&listed, "vote", four(&g.acct)), yes);
+    assert_eq!(see(&listed, "vote", two.clone()), yes);
+    assert_eq!(see(&listed, "vote", four(&g.acct)), stranger);
     // Someone else's money, or too many words.
     let theirs: Vec<Val> = (g.thief.clone(), 5i128).into_val(env);
-    assert_eq!(see(&listed, "burn", theirs), unknown);
-    let long: Vec<Val> = (g.acct.clone(), 5i128, 1u32).into_val(env);
-    assert_eq!(see(&listed, "burn", long), unknown);
-    assert_eq!(see(&listed, "approve", four(&g.thief)), unknown);
+    assert_eq!(see(&listed, "burn", theirs), stranger);
+    assert_eq!(see(&listed, "approve", four(&g.thief)), stranger);
     let mut long = four(&g.acct);
     long.push_back(1u32.into_val(env));
-    assert_eq!(see(&listed, "approve", long), unknown);
+    assert_eq!(see(&listed, "approve", long), stranger);
+    // A token with a budget can't be listed (`unsound_rules_are_refused`), so
+    // there nothing gets by without being counted, however often it was done.
+    g.familiar(&g.w.token, "vote");
+    g.familiar(&g.w.token, "burn");
+    assert_eq!(see(&g.w.token, "vote", two), unknown);
+    let long: Vec<Val> = (g.acct.clone(), 5i128, 1u32).into_val(env);
+    assert_eq!(see(&g.w.token, "burn", long), unknown);
 }
 
 // ---- stopping ---------------------------------------------------------------
@@ -848,7 +884,9 @@ fn a_guardian_can_back_an_announcement_later() {
 #[test]
 fn it_freezes_itself() {
     let g = Guarded::new(|_, p| p.trip_percent = 80);
-    g.pay(E, &g.alice, 79).unwrap();
+    g.pay(E, &g.alice, 71).unwrap();
+    // The line is 80. Nothing gets across it, and close to it is close enough.
+    no!(g, g.pay(E, &g.alice, 10), OverBudget);
     g.pay(E, &g.alice, 1).unwrap();
     no!(g, g.pay(E, &g.alice, 1), Frozen);
     g.wait(DAY);
@@ -1163,6 +1201,11 @@ fn a_wire_freezes_the_account_once() {
     assert_eq!(r, Err(Ok(G::WrongSecret)));
     let r = g.client().try_trip_wire(&g.acct, &0, &secret(b"secret"));
     assert_eq!(r, Err(Ok(G::MandateEnded)));
+    // The trap has to have been stepped on. Else whoever leaked the secret
+    // could freeze an account that nothing has happened to.
+    let r = g.client().try_trip_wire(&g.acct, &1, &secret(b"secret"));
+    assert_eq!(r, Err(Ok(G::WrongSecret)));
+    g.pay_token(1, A, &g.w.token, &g.alice, 1).unwrap();
     // Nobody has to sign: the secret is enough.
     g.client().trip_wire(&g.acct, &1, &secret(b"secret"));
     no!(g, g.pay(E, &g.alice, 1), Frozen);
@@ -1181,9 +1224,13 @@ fn deals_with_fake_assets_are_refused() {
     let g = Guarded::new(|g, p| {
         p.passport = Some(g.passport.clone());
         p.verified_only = true;
-        p.callable = vec![g.env(), g.haven.clone()];
+        let market = g.env().register(DrillMarket, ());
+        p.callable = vec![g.env(), market];
     });
     let env = g.env();
+    let listed = g.client().perimeter(&g.acct).unwrap().callable;
+    let market = listed.get(0).unwrap();
+    g.familiar(&market, "swap");
     let real = asset(env, "USDC", &[1; 32]);
     let fake = sac(env, &asset(env, "USDC", &[2; 32]));
     let sly = sac(env, &asset(env, "U5DC", &[2; 32]));
@@ -1191,7 +1238,7 @@ fn deals_with_fake_assets_are_refused() {
     let usdc = sac(env, &real);
     let swap = |t: &Address| {
         let inside: Vec<Val> = vec![env, (t.clone(), 5i128).into_val(env)];
-        let c = g.call_of(&g.haven, "swap", (g.acct.clone(), inside).into_val(env));
+        let c = g.call_of(&market, "swap", (g.acct.clone(), inside).into_val(env));
         g.client().preview(&g.acct, &c)
     };
     // Before anybody has verified the real one, all of them are just unknown.
@@ -1202,17 +1249,17 @@ fn deals_with_fake_assets_are_refused() {
     for t in [&fake, &sly] {
         let p = swap(t);
         assert_eq!((p.reason, p.wait_secs), (G::FakeAsset as u32, None));
-        assert_eq!(p.flags, flag::ASSET);
+        assert_eq!(p.flags, flag::ASSET | flag::NEW_PAYEE);
     }
     let p = swap(&other);
     assert_eq!((p.reason, p.wait_secs), (G::UnknownAsset as u32, Some(DAY)));
     // More addresses than the guard wants to look up.
     let see = |args: Val| {
-        let c = g.call_of(&g.haven, "swap", vec![env, args]);
+        let c = g.call_of(&market, "swap", vec![env, args]);
         g.client().preview(&g.acct, &c).reason
     };
     let many = |n| Vec::<Address>::from_iter(env, (0..n).map(|_| Address::generate(env)));
-    assert_eq!(see(many(8).into_val(env)), 0);
+    assert_eq!(see(many(8).into_val(env)), G::NewPayee as u32);
     assert_eq!(see(many(9).into_val(env)), G::UnknownAsset as u32);
     // Hidden in lists and maps, as a value or as a name. Deeper than that the
     // guard doesn't look, and doesn't say yes either.

@@ -8,16 +8,12 @@
 [![watchtower](https://github.com/harsh11067/quantaswitch/actions/workflows/watchtower.yml/badge.svg)](https://github.com/harsh11067/quantaswitch/actions/workflows/watchtower.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-b9a5ff)](./LICENSE)
 ![Stellar Protocol 30, testnet](https://img.shields.io/badge/Stellar-Protocol%2030%20testnet-b9a5ff)
-![Not audited](https://img.shields.io/badge/audit-none%20yet-ffcf8a)
 
 **[▶ Watch the demo video (3:16)](https://github.com/harsh11067/quantaswitch/releases/download/v4.0.0/demo.mp4)**
 
-[Proof](./docs/PROOF.md) · [Architecture](./docs/ARCHITECTURE.md) · [The firewall](./docs/v4/README.md) · [The shield](./docs/v3/README.md) · [Rescue](./docs/v2/README.md) · [Lifeboat](./docs/LIFEBOAT.md) · [Tests](./docs/TESTING.md) · [Limits](./docs/LIMITS.md) · [For judges](./docs/SUBMISSION.md)
+[Proof](./docs/PROOF.md) · [Architecture](./docs/ARCHITECTURE.md) · [The firewall](./docs/v4/README.md) · [The shield](./docs/v3/README.md) · [Rescue](./docs/v2/README.md) · [Lifeboat](./docs/LIFEBOAT.md) · [Claims](./docs/CLAIMS.md) · [Tests](./docs/TESTING.md) · [Limits](./docs/LIMITS.md)
 
 </div>
-
-> [!WARNING]
-> Testnet only. Nobody independent has audited this code. Don't use it with real money.
 
 ## Why
 
@@ -26,6 +22,7 @@ On most accounts, whoever has the key has the money. A signature proves which ke
 So the account itself has to judge what a signature may do. That is what we built, on chain:
 
 - **Somebody new, or too much?** It is announced first and stays public for a day. A guardian can say no.
+- **A contract that would pay somebody new?** The same. The account reads whom a call names, and the first use of every function is public.
 - **New keys, new code, a rule without the firewall?** Public for longer, or not at all.
 - **An asset that only calls itself USDC?** Never.
 - **A page that lies about what you sign?** A second program on another device has to agree.
@@ -36,10 +33,10 @@ It works for [OpenZeppelin's smart accounts](./docs/v4/GUARD.md) without a chang
 <!-- numbers:start -->
 | | |
 |---|---|
-| **0 XLM** | is what a thief got from an account with 1,000 XLM behind the guard, although they had every owner key |
+| **0 XLM** | is what the thief of our demo got from an account with 1,000 XLM behind the guard, although they had every owner key. [Where that ends](./docs/CLAIMS.md) |
 | **12** | kinds of theft replayed against two accounts each. Stolen: 5,340 of 12,000 XLM without the shield, 42 with it |
-| **157** | steps of three demos on testnet. 155 have a transaction you can open, the others are refused before they become one |
-| **67** | of them are attacks and mistakes, each refused with exactly the expected error |
+| **163** | steps of three demos on testnet. 161 have a transaction you can open, the others are refused before they become one |
+| **70** | of them are attacks and mistakes, each refused with exactly the expected error |
 | **49.1 billion XLM** | guarded by Ed25519 alone on Mainnet, counted from one complete ledger |
 <!-- numbers:end -->
 

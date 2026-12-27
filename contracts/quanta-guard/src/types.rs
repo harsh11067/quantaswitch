@@ -6,6 +6,8 @@ pub const MAX_KNOWN: u32 = 24;
 pub const MAX_LISTED: u32 = 12;
 pub const MAX_GUARDIANS: u32 = 7;
 pub const MAX_NOTICES: u32 = 12;
+/// Stands in [`crate::QuantaGuard::open_rules`] for rules it couldn't look at.
+pub const UNSEEN: u32 = u32::MAX;
 /// Days a matured announcement can be used.
 pub const OPEN_DAYS: u64 = 7;
 /// Days between two stops by the same person, so nobody can lock an account
@@ -90,7 +92,8 @@ pub struct Perimeter {
     pub haven: Option<Address>,
     /// Payees that count as known from the start.
     pub known: Vec<Address>,
-    /// Contracts that may be called without an announcement.
+    /// Contracts whose functions may be called again without an announcement,
+    /// once they have been called after one.
     pub callable: Vec<Address>,
     /// The first payment to anybody has to be announced.
     pub known_only: bool,
@@ -98,7 +101,8 @@ pub struct Perimeter {
     pub passport: Option<Address>,
     /// Deals with assets nobody vouches for have to be announced.
     pub verified_only: bool,
-    /// Freezes when this share of a budget has left in a day. 0: never.
+    /// At most this share of the budgets leaves in a day, all tokens together.
+    /// Near it the account freezes. 0: no such line.
     pub trip_percent: u32,
     /// Freezes after this many payments in a day. 0: never.
     pub trip_count: u32,
@@ -137,8 +141,8 @@ pub struct Mandate {
     pub until: u64,
     /// Hash of the text that says what it is for.
     pub purpose: BytesN<32>,
-    /// `sha256(secret)`. Whoever knows the secret can stop the account when a
-    /// key that nobody should use is used. Every mandate has a tag, so a trap
+    /// `sha256("QSTW" ‖ xdr(account) ‖ secret)`. Whoever knows the secret can
+    /// stop the account when a key that nobody should use has been used. Every mandate has a tag, so a trap
     /// looks like any other.
     pub tag: BytesN<32>,
 }
@@ -240,6 +244,8 @@ pub struct MandateUse {
     pub payments: u32,
     pub total: i128,
     pub last: u64,
+    /// The code of the contract behind each function when the owner allowed it.
+    pub code: Vec<BytesN<32>>,
 }
 
 #[contracttype]
@@ -271,6 +277,12 @@ pub enum Key {
     Rule(Address, u32),
     /// By the hash of the payee, as it stands in the transfer.
     Paid(Address, BytesN<32>),
+    /// Somebody or something that an announced call has named, by the hash of
+    /// its XDR. That doesn't make them a payee.
+    Named(Address, BytesN<32>),
+    /// A function that was called after an announcement, by `call_names::
+    /// function`. Holds the code that the contract had then.
+    Used(Address, BytesN<32>),
 }
 
 pub fn clock(env: &Env) -> Clock {

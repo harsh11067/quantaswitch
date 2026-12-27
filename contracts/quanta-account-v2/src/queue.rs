@@ -26,9 +26,13 @@ pub fn delay(env: &Env, cfg: &Config, token: &Address, to: &Address, waiting: i1
 
 fn by_size(env: &Env, cfg: &Config, token: &Address, waiting: i128, least: u64) -> u64 {
     let balance = TokenClient::new(env, token).balance(&env.current_contract_address());
-    if waiting > balance / 2 {
+    let per_day = budget::per_day(env, token);
+    // Fifty days' worth is a lot, whatever somebody has just paid in to make it
+    // look like less than half.
+    let much = per_day > 0 && waiting > per_day.saturating_mul(50);
+    if waiting > balance / 2 || much {
         cfg.days(3)
-    } else if waiting > budget::per_day(env, token).saturating_mul(10) {
+    } else if waiting > per_day.saturating_mul(10) {
         cfg.days(1)
     } else {
         least
@@ -165,22 +169,22 @@ pub fn execute(env: &Env, cfg: &Config, id: u64, early: bool) -> Result<(), Quan
         _ => None,
     };
     // Everyone this deals with. Checked again: the budgets may have changed.
-    let mut touched = Vec::new(env);
+    let mut touched = plans::Touched::new(env);
     match &plan {
         Some(p) => touched = plans::check(env, p)?,
-        None => touched.push_back(item.to.clone()),
+        None => touched.who.push_back(item.to.clone()),
     }
     let number = match item.kind {
         QueueKind::TransferId(id) => Some(id),
         _ => None,
     };
     let known = match number {
-        None => touched.iter().all(|a| shield::knows(env, cfg, &a)),
+        None => touched.who.iter().all(|a| shield::knows(env, cfg, &a)),
         Some(id) => state::paid_id(env, &item.to, id),
     };
     // `early` means that the guardians vouch for it, so they are the second key.
     // The setting counts as it is now, not as it was when the payment started.
-    let vouched = number.is_none() && touched.iter().all(|a| trusted(cfg, &a));
+    let vouched = number.is_none() && touched.all_trusted(env, cfg);
     let two = cfg.two_keys && !vouched;
     // With a shield, the Ed25519 key alone reaches nobody new, however long
     // everyone stays silent.
@@ -196,12 +200,12 @@ pub fn execute(env: &Env, cfg: &Config, id: u64, early: bool) -> Result<(), Quan
     match (item.kind, plan) {
         (QueueKind::Approve(until), _) => {
             token.approve(&me, &item.to, &item.amount, &until);
-            touched = Vec::new(env);
+            touched = plans::Touched::new(env);
         }
         (_, Some(p)) => {
             // The bounds count now, whatever the world looked like when this
             // was signed.
-            plans::run(env, &p)?;
+            plans::run(env, &p, &touched)?;
         }
         _ => match number {
             None => token.transfer(&me, &item.to, &item.amount),
@@ -213,7 +217,7 @@ pub fn execute(env: &Env, cfg: &Config, id: u64, early: bool) -> Result<(), Quan
     }
     // Whoever got this far with a new address had more than the Ed25519 key.
     match number {
-        None => touched.iter().for_each(|a| shield::learn(env, cfg, &a)),
+        None => touched.learn(env, cfg),
         Some(id) => shield::learn_id(env, &item.to, id),
     }
     events::QueueExecuted { id, early }.publish(env);

@@ -4,7 +4,7 @@
  */
 import {
   type ChainMoment, FLAG, type Footprint, GUARD_ERRORS, type GuardCall, type GuardMandate, type GuardNotice, type GuardPreview, GuardedAccount, type Keys, ModuleRegistry, type Perimeter, REASON, type StageReport,
-  balanceOf, callHash, callScVal, createGuarded, describeCall, foldTicker, footprintOf, landGuardRefusal, ozWitness, paidKey, paymentCall, stageOf,
+  balanceOf, callHash, callScVal, createGuarded, dealKeys, describeCall, foldTicker, footprintOf, landGuardRefusal, ozWitness, trapTag, paymentCall, stageOf,
 } from "@quantaswitch/guard";
 import { type AuthorizedCall, PqKey, type QuantaSwitch, type TxResult, createContract, fromHex, ozEd25519, ozMlDsa, ozSignerScVal, toHex, transferArgs } from "@quantaswitch/sdk";
 import { Address, Keypair, StrKey, nativeToScVal, scValToNative, xdr } from "@stellar/stellar-sdk";
@@ -209,7 +209,7 @@ export class Arena {
       return true;
     }
     const signed = await this.account.authorize(token, "transfer", call.args, this.#all);
-    await this.#refused(who, what, GUARD_ERRORS.get(reason) ?? "Unknown", signed, plain, { reads: [paidKey(v4.guard, this.account.id, to)] });
+    await this.#refused(who, what, GUARD_ERRORS.get(reason) ?? "Unknown", signed, plain, { reads: dealKeys(v4.guard, this.account.id, { who: [to] }) });
     return false;
   }
 
@@ -259,7 +259,7 @@ export class Arena {
     const { now, reason } = await this.account.preview(said.call);
     if (now) return this.#told(who, `Carries out what was announced: ${w.what}`, await this.account.carryOut(said.call, this.#all));
     const { plain } = await this.#footprints();
-    await this.#refused(who, `Tries to collect: ${w.what}`, GUARD_ERRORS.get(reason) ?? "Unknown", await this.account.authorize(said.call.contract, said.call.func, said.call.args, this.#all), plain, { reads: [paidKey(v4.guard, this.account.id, this.thief)] });
+    await this.#refused(who, `Tries to collect: ${w.what}`, GUARD_ERRORS.get(reason) ?? "Unknown", await this.account.authorize(said.call.contract, said.call.func, said.call.args, this.#all), plain, { reads: dealKeys(v4.guard, this.account.id, { who: [this.thief] }) });
   }
 
   /** A good offer for something that only has the right name. Both owners sign. */
@@ -271,7 +271,7 @@ export class Arena {
     const { plain } = await this.#footprints();
     const args = [addr(a.id), addr(token), addr(fake), i128(5n * XLM)];
     const signed = await a.authorizeRefused(market, "swap", args, this.#all);
-    await this.#refused("owner", "Buys something that calls itself USDC, with both keys", "FakeAsset", signed, plain, { touches: [fake, market], reads: passportKeys([a.id, token, fake, market], "USDC") });
+    await this.#refused("owner", "Buys something that calls itself USDC, with both keys", "FakeAsset", signed, plain, { touches: [fake, market], reads: [...passportKeys([a.id, token, fake, market], "USDC"), ...dealKeys(v4.guard, a.id, { who: [token, fake], uses: [[market, "swap"]] })] });
     const { tx, error } = this.log.at(-1)!;
     return { tx, error: error! };
   }
@@ -320,7 +320,7 @@ export class Arena {
     const now = BigInt((await server.getLatestLedger()).closeTime);
     const mandate: GuardMandate = {
       token, per_call: G(perCall), per_day: G(perDay), payees: [shop.publicKey()], functions: [], until: now + 86_400n,
-      purpose: await sha(new TextEncoder().encode(purpose)), tag: await sha(secret),
+      purpose: await sha(new TextEncoder().encode(purpose)), tag: trapTag(this.account.id, secret),
     };
     const call = this.account.hireCall("agent", ozEd25519(d.oz_ed25519_verifier, key), mandate);
     step("Asking an auditor about the programs that this installs");
@@ -352,7 +352,7 @@ export class Arena {
     } catch (e) {
       const error = (e as { code?: string }).code;
       if (!error || error === "Unknown") throw e;
-      await this.#refused("agent", this.describe(call), error, signed, this.#agentPrint, { reads: [paidKey(v4.guard, this.account.id, to)] });
+      await this.#refused("agent", this.describe(call), error, signed, this.#agentPrint, { reads: dealKeys(v4.guard, this.account.id, { who: [to] }) });
       return false;
     }
   }

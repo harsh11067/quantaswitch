@@ -24,6 +24,8 @@ mldsa-verifier = { path = "../mldsa-verifier" }
 canary-policy = { path = "../canary-policy" }
 policy-kernel = { path = "../policy-kernel" }
 oz-types = { path = "../oz-types" }
+call-names = { path = "../call-names" }
+soroban-env-host = "=30.0.1"
 quanta-guard = { path = "../quanta-guard" }
 quanta-vault = { path = "../quanta-vault" }
 witness-verifier = { path = "../witness-verifier" }

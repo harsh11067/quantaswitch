@@ -130,7 +130,7 @@ impl Guild {
         let env = &self.v.env;
         let h = BytesN::from_array(env, &[1; 32]);
         ReleaseMeta {
-            version: String::from_str(env, "3.0.0"),
+            version: String::from_str(env, "3.1.0"),
             wasm_hash: hash.clone(),
             git_commit: BytesN::from_array(env, &[1; 20]),
             attestation: h.clone(),
@@ -139,7 +139,7 @@ impl Guild {
             dar_report_hash: h,
             deny_to_allow: 0,
             rollback_safe: true,
-            notes_uri: String::from_str(env, "https://example.invalid/3.0.0"),
+            notes_uri: String::from_str(env, "https://example.invalid/3.1.0"),
         }
     }
 
@@ -232,7 +232,7 @@ fn one_activation_moves_every_follower_and_no_pinned_account() {
     );
     assert_eq!(g.running(&g.v.acct), g.v20, "pinned");
     let c = QuantaAccountV2Client::new(&g.v.env, &g.a);
-    assert_eq!(c.code().version, String::from_str(&g.v.env, "3.0.0"));
+    assert_eq!(c.code().version, String::from_str(&g.v.env, "3.1.0"));
     assert_eq!(g.registry().release(&id).unwrap().status, Status::Active);
     refuses!(g.anyone("activate", id), WrongStage);
 }

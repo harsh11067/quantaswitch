@@ -23,7 +23,7 @@ Or open the **Lab** page of the app and run one in your browser.
 ## The runs
 
 <!-- lab:start -->
-Run of 2026-12-26 09:36 UTC. ✅ happened on chain, ❌ was refused on chain, 💬 isn't a transaction.
+Run of 2026-12-27 07:23 UTC. ✅ happened on chain, ❌ was refused on chain, 💬 isn't a transaction.
 
 <a id="coincheck"></a>
 ### Coincheck, 2018-01
@@ -32,15 +32,15 @@ Run of 2026-12-26 09:36 UTC. ✅ happened on chain, ❌ was refused on chain, �
 
 **The replay.** The thief has the Ed25519 key. Nobody watches the account.
 
-**An ordinary Stellar account, with one key: 1,000 of 1,000 XLM stolen.** Account [`GDWXXU4C7A27ZF4DFGFJXAU2CNMDBNFEXVE4KXCFQCDQRBPIQOYOLOJ5`](https://stellar.expert/explorer/testnet/account/GDWXXU4C7A27ZF4DFGFJXAU2CNMDBNFEXVE4KXCFQCDQRBPIQOYOLOJ5)
+**An ordinary Stellar account, with one key: 1,000 of 1,000 XLM stolen.** Account [`GBGDKLJ57FF2PSVHGCGKZKCLITEUZZ725ZTCLHEWYCJMZUVU6LU5DDEC`](https://stellar.expert/explorer/testnet/account/GBGDKLJ57FF2PSVHGCGKZKCLITEUZZ725ZTCLHEWYCJMZUVU6LU5DDEC)
 
-1. ✅ The thief has the key, and pays themself everything ([`6791801b…`](https://stellar.expert/explorer/testnet/tx/6791801bee518af2ce7931f8c08f43d36ac3fbdba3d94e4400fdfb08e4a27454))
+1. ✅ The thief has the key, and pays themself everything ([`2bc8f680…`](https://stellar.expert/explorer/testnet/tx/2bc8f680d7b7005fe4ed6e59040c26dd8612d21988cfeb7ca6da7b078a83c956))
 
-**With the shield: 0 of 1,000 XLM stolen.** Account [`CBN5MPKAZP6VELKL7YZKFIG7ZXWYVOM375UBIHGWS4DPY6EM2VT7NVTD`](https://stellar.expert/explorer/testnet/contract/CBN5MPKAZP6VELKL7YZKFIG7ZXWYVOM375UBIHGWS4DPY6EM2VT7NVTD)
+**With the shield: 0 of 1,000 XLM stolen.** Account [`CDWOLU43NGWPVJZCVVE4FDS3NKFDTG3NCSBA7URCPVFNPKLMXXQNO6G2`](https://stellar.expert/explorer/testnet/contract/CDWOLU43NGWPVJZCVVE4FDS3NKFDTG3NCSBA7URCPVFNPKLMXXQNO6G2)
 
-1. ❌ `NewDestination` The thief has the Ed25519 key, and pays themself a single XLM ([`cf3dcd11…`](https://stellar.expert/explorer/testnet/tx/cf3dcd11cc38ea49bf3458eb6dcebed69d8c21c75481e555a1e05bee3253679d))
-2. ✅ So they queue 900 XLM ([`97f9f344…`](https://stellar.expert/explorer/testnet/tx/97f9f344c80270004f825bcaf5945d2180b52c5abf99bdda380a97292f07e5a9))
-3. ❌ `NotConfirmed` Three days pass and nobody has looked. It still can't leave without a second key ([`2deade60…`](https://stellar.expert/explorer/testnet/tx/2deade60d5ee52eabde9c7f892d30a460c63f7064b086a24f84a862fc8e877f8))
+1. ❌ `NewDestination` The thief has the Ed25519 key, and pays themself a single XLM ([`f71c099e…`](https://stellar.expert/explorer/testnet/tx/f71c099eebdf5475fbbbf56e8dd59ca8a6aaad159d46def852458271a55ca0b3))
+2. ✅ So they queue 900 XLM ([`5cbae53d…`](https://stellar.expert/explorer/testnet/tx/5cbae53d7021985953ba1c7dec16a2372d7442db4c49890644c13049b3c87e6d))
+3. ❌ `NotConfirmed` Three days pass and nobody has looked. It still can't leave without a second key ([`d7334051…`](https://stellar.expert/explorer/testnet/tx/d733405114dfe03ffdfc5ad32d2dcf776fc66153b54519cb37b919ec8870f44e))
 
 **What stops it.** The Ed25519 key alone reaches no new address, at once or later.
 
@@ -53,23 +53,23 @@ Run of 2026-12-26 09:36 UTC. ✅ happened on chain, ❌ was refused on chain, �
 
 **The replay.** The service holds the Ed25519 key and signs whatever it is told. The thief is also a customer who has been paid before.
 
-**The same account with its shield off: 100 of 1,000 XLM stolen.** Account [`CAHCJ5TPMVCBRI33MUZVGQR6UWBGETH6GVTF4H2GEYDW4R67626GN2BO`](https://stellar.expert/explorer/testnet/contract/CAHCJ5TPMVCBRI33MUZVGQR6UWBGETH6GVTF4H2GEYDW4R67626GN2BO)
+**The same account with its shield off: 100 of 1,000 XLM stolen.** Account [`CCNEFOOXEMPZWWTE6IXUGUMTMTQC7SQPVJO2MFTMG5SMHX33KAJNPVEI`](https://stellar.expert/explorer/testnet/contract/CCNEFOOXEMPZWWTE6IXUGUMTMTQC7SQPVJO2MFTMG5SMHX33KAJNPVEI)
 
-1. ✅ The signing service signs withdrawal 1 of 20 XLM ([`8736018d…`](https://stellar.expert/explorer/testnet/tx/8736018d8a6e38bfcea006bc485a94fb3ba5f2355077df40c335fcac0034cab0))
-2. ✅ The signing service signs withdrawal 2 of 20 XLM ([`ba8ab914…`](https://stellar.expert/explorer/testnet/tx/ba8ab914e2da9f16f65733c81292a08791805f92a691788ff5a231327a11b7bd))
-3. ✅ The signing service signs withdrawal 3 of 20 XLM ([`94ff2785…`](https://stellar.expert/explorer/testnet/tx/94ff2785b40c3a85bae9241a11288355a326ed6a4ddf4b494eb982fb8629b52c))
-4. ✅ The signing service signs withdrawal 4 of 20 XLM ([`c3980bc8…`](https://stellar.expert/explorer/testnet/tx/c3980bc8b12321afe5c9b5b11f18065764b70364fccb5746bf7b5743140585c5))
-5. ✅ The signing service signs withdrawal 5 of 20 XLM ([`28c546fa…`](https://stellar.expert/explorer/testnet/tx/28c546fa486db39fd9b7558d2045d149ee2efd8d4ee75b7f12e8db4dde23f880))
-6. ❌ `UseQueue` Withdrawal 6 exceeds what may leave in a day ([`34b960a5…`](https://stellar.expert/explorer/testnet/tx/34b960a547ae04c47047ec6e69324c83cc05678e0aab06b12b0a766e94bf122b))
+1. ✅ The signing service signs withdrawal 1 of 20 XLM ([`2074b046…`](https://stellar.expert/explorer/testnet/tx/2074b04669469b4e0c38df105687648bbdf5132c83b6bfe7f872151cea62fd06))
+2. ✅ The signing service signs withdrawal 2 of 20 XLM ([`6eb81e80…`](https://stellar.expert/explorer/testnet/tx/6eb81e80e5ce856b8f5c5a44966f415c1e23f1783e5b7b4cc84e622a2db9392b))
+3. ✅ The signing service signs withdrawal 3 of 20 XLM ([`ecff8c00…`](https://stellar.expert/explorer/testnet/tx/ecff8c009b196d68322dfd63696bc18898a11b65367145324d787157d7e878a5))
+4. ✅ The signing service signs withdrawal 4 of 20 XLM ([`0604a304…`](https://stellar.expert/explorer/testnet/tx/0604a304b645d1376cf6ddb2945482bfc96abb75b60f177fd69cf277cf413b0f))
+5. ✅ The signing service signs withdrawal 5 of 20 XLM ([`4db74084…`](https://stellar.expert/explorer/testnet/tx/4db740847def1d2354484199ec1f2ef6f7214f9e01e75f9035776a2d270434c4))
+6. ❌ `UseQueue` Withdrawal 6 exceeds what may leave in a day ([`423bfa50…`](https://stellar.expert/explorer/testnet/tx/423bfa5017475598c0af97a158f6f5b69b1f9c4ee16b93f7318ac2a1a7908d38))
 
-**With the shield: 40 of 1,000 XLM stolen.** Account [`CBPBVRLP7WSVNAGQ74ZTBSOTKKFPY3CDMZSVFRUFHH54H5UZTIJLP5ZL`](https://stellar.expert/explorer/testnet/contract/CBPBVRLP7WSVNAGQ74ZTBSOTKKFPY3CDMZSVFRUFHH54H5UZTIJLP5ZL)
+**With the shield: 40 of 1,000 XLM stolen.** Account [`CA6JX25ROWHC7HKE7QDJ4OPS4JC6VCBLU2TEUEH5KOHNV7B62VKJXTBR`](https://stellar.expert/explorer/testnet/contract/CA6JX25ROWHC7HKE7QDJ4OPS4JC6VCBLU2TEUEH5KOHNV7B62VKJXTBR)
 
-1. ✅ Long before the attack, the thief is an ordinary customer: the owner approves a first payment of 1 XLM ([`ef09bbc3…`](https://stellar.expert/explorer/testnet/tx/ef09bbc34fd17b86ffdd6cb9f3dbba61d939d1b253ed7a841de969bd62081c6c))
-2. ✅ After its public day it is paid, and the address is known ([`e9c2e268…`](https://stellar.expert/explorer/testnet/tx/e9c2e268e9fd0623b204563a9ed4c2aa3dfd12e53aa411b01ed468e561127c59))
-3. ❌ `NewDestination` The hijacked service signs a withdrawal to a fresh address ([`dd2f77d1…`](https://stellar.expert/explorer/testnet/tx/dd2f77d176cd10e36338fe9c560f9db5fd38735e873233a63466b3ffbb14b014))
-4. ✅ It signs one to the known customer: 20 XLM ([`e6edba25…`](https://stellar.expert/explorer/testnet/tx/e6edba258d5540fab80d48e7eb42697bee81af03c7c712b1abc17bff8003bf45))
-5. ✅ And another. That is 40% of the day's budget, and the account freezes itself ([`628be3a9…`](https://stellar.expert/explorer/testnet/tx/628be3a932af9fe6b62e56a1977349580ba6f4d3016a826fb4d79ecea38acc0c))
-6. ❌ `Frozen` The next one is refused, and nobody had to be awake ([`ed0bb906…`](https://stellar.expert/explorer/testnet/tx/ed0bb906f567d6f5934667aa8f66e792fa43e7c245cf011e0f9e4fec2ada0b0d))
+1. ✅ Long before the attack, the thief is an ordinary customer: the owner approves a first payment of 1 XLM ([`2b20582b…`](https://stellar.expert/explorer/testnet/tx/2b20582b242b1e85816eab52be70c67327f92c0aad29c65700c3c57c2aab7e74))
+2. ✅ After its public day it is paid, and the address is known ([`5299f802…`](https://stellar.expert/explorer/testnet/tx/5299f80265f81500c722bf03a82c4ee009b4a17948589f9158bb0ff5caeedd41))
+3. ❌ `NewDestination` The hijacked service signs a withdrawal to a fresh address ([`91ea7a8f…`](https://stellar.expert/explorer/testnet/tx/91ea7a8f664a779a13db10da92857e84b2dd8db5fe2bb167fd25ea2f082e458a))
+4. ✅ It signs one to the known customer: 20 XLM ([`058124ed…`](https://stellar.expert/explorer/testnet/tx/058124ed2f36ac39e4e0ffbb2450027f9364778b57842780b031de90be123e22))
+5. ✅ And another. That is 40% of the day's budget, and the account freezes itself ([`4c59a8ff…`](https://stellar.expert/explorer/testnet/tx/4c59a8ff713bc0fdf518d2b9422da6992dafff57b0fa4f8c6d0f0a3548f87428))
+6. ❌ `Frozen` The next one is refused, and nobody had to be awake ([`27f07d37…`](https://stellar.expert/explorer/testnet/tx/27f07d3783adea6e6ce26e117eb492b9c470a4b815fe1cbf26b28fc09d40678e))
 
 **What stops it.** Payments go only to known addresses, and the account freezes itself once 30% of a day's budget has left.
 
@@ -82,21 +82,21 @@ Run of 2026-12-26 09:36 UTC. ✅ happened on chain, ❌ was refused on chain, �
 
 **The replay.** The app shows “50 XLM to Alice”. What the owner's ML-DSA key really signs is 900 XLM to the thief. The app also hides the queue, so nobody calls it off.
 
-**The same account with its shield off: 900 of 1,000 XLM stolen.** Account [`CDO7XBBVLZE27FYTATKIU76CLLYXCGFN7HNQXN47WWPT35FXRZ3OGAWT`](https://stellar.expert/explorer/testnet/contract/CDO7XBBVLZE27FYTATKIU76CLLYXCGFN7HNQXN47WWPT35FXRZ3OGAWT)
+**The same account with its shield off: 900 of 1,000 XLM stolen.** Account [`CAAU6SHPTKYRY3E2F5ZXVDW742ZC6G5JS6SHMZVD7MEETLXKCA7RYCJY`](https://stellar.expert/explorer/testnet/contract/CAAU6SHPTKYRY3E2F5ZXVDW742ZC6G5JS6SHMZVD7MEETLXKCA7RYCJY)
 
 1. 💬 The screen says: 50 XLM to Alice. The owner agrees
-2. ✅ What the ML-DSA key signed is 900 XLM to the thief ([`ae4ddb98…`](https://stellar.expert/explorer/testnet/tx/ae4ddb981b06254494db007617236f7c572ef722bf740899c0717659f23baade))
-3. ✅ Three days pass, nobody calls it off, and the money leaves ([`5aa3948a…`](https://stellar.expert/explorer/testnet/tx/5aa3948a30ba9c14407ff853ebd771728d4b97ff894ffc23c132a60d9077b973))
+2. ✅ What the ML-DSA key signed is 900 XLM to the thief ([`43c8ce78…`](https://stellar.expert/explorer/testnet/tx/43c8ce7808f344d2cb5f722c93da424a6ede6cad4dd4afff24fef1d58749316b))
+3. ✅ Three days pass, nobody calls it off, and the money leaves ([`0d6fc665…`](https://stellar.expert/explorer/testnet/tx/0d6fc665435c16a6bfe395e5ae4e45021508eebe40000bb387d81f4fb497da3f))
 
-**With the shield: 0 of 1,000 XLM stolen.** Account [`CBRBXIOUMD5C3M5EVQNUC4BZTRASNOJKDWLLPASRAWEZGG2NOU3ITTVX`](https://stellar.expert/explorer/testnet/contract/CBRBXIOUMD5C3M5EVQNUC4BZTRASNOJKDWLLPASRAWEZGG2NOU3ITTVX)
+**With the shield: 0 of 1,000 XLM stolen.** Account [`CD4H56XBIHAJ7MZ3Q37XJAATUCW7U2CRLE5UYLGU6LECRJSJVRXLE4DR`](https://stellar.expert/explorer/testnet/contract/CD4H56XBIHAJ7MZ3Q37XJAATUCW7U2CRLE5UYLGU6LECRJSJVRXLE4DR)
 
-1. ✅ Before the attack: the account gets a verifier, after a public delay ([`4a93c1b9…`](https://stellar.expert/explorer/testnet/tx/4a93c1b9dbbb9eed3d14dbfbd31b7ab143f9dc9b64d308554ddf4621341fc460))
+1. ✅ Before the attack: the account gets a verifier, after a public delay ([`a4ba3346…`](https://stellar.expert/explorer/testnet/tx/a4ba33466c802a06f767d4bbe819563a9aec4702585549b7a4503aa916473535))
 2. 💬 The screen says: 50 XLM to Alice. The owner agrees
-3. ❌ `WitnessMissing` The app sends what was really signed: 900 XLM to the thief. The verifier's word is missing ([`d0e966d5…`](https://stellar.expert/explorer/testnet/tx/d0e966d55bc00e98669b7aa92c83f28b0c7db7986f705ddb90e02c18d97d73f3))
-4. 💬 Asked to sign too, qs-verify reads the request itself and refuses: STOP. GDBWS3W6JK7AISVC25UL4HVWEUYGCNMR5AIUPTKIYKXHZJ35J4J2NJRF (the address that gets the money) is not on the list.
-5. ❌ `WitnessMissing` The same trick with a new haven, signed with both keys ([`b77b0c39…`](https://stellar.expert/explorer/testnet/tx/b77b0c392cb7c7a65430ee93eee41c31adea17a46f4a3d2546a04376f2bdca0c))
-6. ✅ The honest payment to Alice: qs-verify reads it, agrees, and signs ([`be21d3f0…`](https://stellar.expert/explorer/testnet/tx/be21d3f05b59078a974a9fcaae153e87fbecf2851cb6ac5e11369beb46631c1d))
-7. ✅ Alice is paid ([`b0b7f880…`](https://stellar.expert/explorer/testnet/tx/b0b7f880fa07b24e0f5483328bcabcdd142fc02d5c2d1a27c251f069b97e2cda))
+3. ❌ `WitnessMissing` The app sends what was really signed: 900 XLM to the thief. The verifier's word is missing ([`ae7e9444…`](https://stellar.expert/explorer/testnet/tx/ae7e9444a954799d9fa8e3cb6e4a970f1c93a4bb59acd4733a46c651e2c6f19a))
+4. 💬 Asked to sign too, qs-verify reads the request itself and refuses: STOP. GB5CZUA7S23GLUPWH3OY3EOC4KIHTQOXT34PVXPBKBLYCK4ZL5QFIUJR (the address that gets the money) is not on the list.
+5. ❌ `WitnessMissing` The same trick with a new haven, signed with both keys ([`8e53912f…`](https://stellar.expert/explorer/testnet/tx/8e53912fc31bb90b5020201f56fa00766f542d61d80c16fc1bcf62511bb4bdec))
+6. ✅ The honest payment to Alice: qs-verify reads it, agrees, and signs ([`5c596948…`](https://stellar.expert/explorer/testnet/tx/5c596948bbd725c52495757f4925c3d7cd28af9aff709377f9072559c8d274c3))
+7. ✅ Alice is paid ([`9d162666…`](https://stellar.expert/explorer/testnet/tx/9d162666111b5268c6eaf572761c4a6a4f01dd498ec28f091d5abe72803b73fe))
 
 **What stops it.** A second program, qs-verify, decodes the request itself and has to sign too.
 
@@ -109,17 +109,17 @@ Run of 2026-12-26 09:36 UTC. ✅ happened on chain, ❌ was refused on chain, �
 
 **The replay.** The server says that the withdrawal is approved, and names the owner as the one who approved it. The hot key signs.
 
-**The same account with its shield off: 100 of 1,000 XLM stolen.** Account [`CDSDTECYSF7NWOQ4KSO3JPB6BSSQ4J6FI7V3ATLUEUFPUHQBGMMAR7PQ`](https://stellar.expert/explorer/testnet/contract/CDSDTECYSF7NWOQ4KSO3JPB6BSSQ4J6FI7V3ATLUEUFPUHQBGMMAR7PQ)
+**The same account with its shield off: 100 of 1,000 XLM stolen.** Account [`CADEQ6KPMWQ4XCTURE6HHVILJKYKYZDVBS2GXK4QJIZGYPRZVFQYJISR`](https://stellar.expert/explorer/testnet/contract/CADEQ6KPMWQ4XCTURE6HHVILJKYKYZDVBS2GXK4QJIZGYPRZVFQYJISR)
 
-1. ✅ The server marks the thief's withdrawal as approved, and the hot key signs 100 XLM ([`20bc7f05…`](https://stellar.expert/explorer/testnet/tx/20bc7f057a6e914e663e3ba57a72d03195faee852e3f1a727b8a896dd4e2bd55))
-2. ❌ `UseQueue` More than a day's budget has to wait in the queue ([`e7d95970…`](https://stellar.expert/explorer/testnet/tx/e7d9597018a57059c179f9735d057378747babc3fc288b44e5a41e1566ec7907))
+1. ✅ The server marks the thief's withdrawal as approved, and the hot key signs 100 XLM ([`226c133d…`](https://stellar.expert/explorer/testnet/tx/226c133d50e4e50aa52c1ff66d9399597a9a513741d443a2c5d2ff9214e5e1d7))
+2. ❌ `UseQueue` More than a day's budget has to wait in the queue ([`e76fa22c…`](https://stellar.expert/explorer/testnet/tx/e76fa22c09fc3f928d6a528b301f95655fbb6dd6f359feb187a51574c3692db2))
 
-**With the shield: 0 of 1,000 XLM stolen.** Account [`CCD5UZFSSU2KFV7SOCNIPWOG4QFUSD2ME2FWUDX2AJCCFDNQE6KSKMA6`](https://stellar.expert/explorer/testnet/contract/CCD5UZFSSU2KFV7SOCNIPWOG4QFUSD2ME2FWUDX2AJCCFDNQE6KSKMA6)
+**With the shield: 0 of 1,000 XLM stolen.** Account [`CB6IUOBZU7ECFO7VKVNE6XSRGPH4OPSKDK4Y56SVDX2SQYLGQ5PKXDLN`](https://stellar.expert/explorer/testnet/contract/CB6IUOBZU7ECFO7VKVNE6XSRGPH4OPSKDK4Y56SVDX2SQYLGQ5PKXDLN)
 
-1. ❌ `NewDestination` The server marks the thief's withdrawal as approved. The account asks its own list ([`395c456c…`](https://stellar.expert/explorer/testnet/tx/395c456cfe93d801b2042bb38ccdb5e742831581bb6397b286ab945d46e8d23f))
-2. ✅ So the hot key queues 500 XLM ([`43a9c769…`](https://stellar.expert/explorer/testnet/tx/43a9c769988cd68f99226fc3edb1ed800b048ff712896b539e61d585bc42bddc))
-3. ❌ `TierNotProvided` The server claims that the owner confirmed it, with the hot key's signature ([`918aff45…`](https://stellar.expert/explorer/testnet/tx/918aff45d8815dc6cde7246d3dcfb51fadd7da9ef8e30cae878b2f5903852fec))
-4. ❌ `NotConfirmed` The delay is over, but there is no second key ([`28391dd6…`](https://stellar.expert/explorer/testnet/tx/28391dd62bb99f2a2918f2e1d010512aac15c25968e420a5cff8d6bc11f52a0c))
+1. ❌ `NewDestination` The server marks the thief's withdrawal as approved. The account asks its own list ([`dbe48bef…`](https://stellar.expert/explorer/testnet/tx/dbe48bef74dbcafbfb84731643db6ec24a96a1501c2142fa609954fb14a40ad9))
+2. ✅ So the hot key queues 500 XLM ([`05b68094…`](https://stellar.expert/explorer/testnet/tx/05b680947495ec0f4829737219716eb5f30ad077edb1cb779bd264ba0e2a710f))
+3. ❌ `TierNotProvided` The server claims that the owner confirmed it, with the hot key's signature ([`fdda1154…`](https://stellar.expert/explorer/testnet/tx/fdda1154d372e5d79cd813824231e693e0ca134c0245cf4c230b20aa6ac6fa72))
+4. ❌ `NotConfirmed` The delay is over, but there is no second key ([`5bb65afb…`](https://stellar.expert/explorer/testnet/tx/5bb65afbfa53ec401151e4650df533e5a64b29616ee1048516f6a92291fc47b5))
 
 **What stops it.** The account keeps the list of known addresses, and an approval counts only with the signature of whoever it names.
 
@@ -132,17 +132,17 @@ Run of 2026-12-26 09:36 UTC. ✅ happened on chain, ❌ was refused on chain, �
 
 **The replay.** The owner is talked into signing a payment today. The thief keeps it for later.
 
-**An ordinary Stellar account, with one key. A Stellar transaction without a time limit stays valid until the account sends another one: 900 of 1,000 XLM stolen.** Account [`GDEUMHWRIGBRI7TPHJYVBPXVAVKFDZ66IMI7VBMEL7BGC7CITGYGNUPV`](https://stellar.expert/explorer/testnet/account/GDEUMHWRIGBRI7TPHJYVBPXVAVKFDZ66IMI7VBMEL7BGC7CITGYGNUPV)
+**An ordinary Stellar account, with one key. A Stellar transaction without a time limit stays valid until the account sends another one: 900 of 1,000 XLM stolen.** Account [`GDZQKLTWLDZPT3XGPW6NTZCAL4NJGYIIGMEVKD36YIZUSYSFPJKZNQQY`](https://stellar.expert/explorer/testnet/account/GDZQKLTWLDZPT3XGPW6NTZCAL4NJGYIIGMEVKD36YIZUSYSFPJKZNQQY)
 
 1. 💬 The owner is talked into signing a payment without a time limit. The thief keeps it
-2. ✅ Weeks later the thief sends it ([`61df68dd…`](https://stellar.expert/explorer/testnet/tx/61df68dd2556c5e6cc462ed8dc7f0fbe044e95b6251ffc2c235b62c4df7bf51a))
+2. ✅ Weeks later the thief sends it ([`b2b64d51…`](https://stellar.expert/explorer/testnet/tx/b2b64d51b329e0a75575b3fafacf25951e7797b1b8b516f4b295cab9c192b439))
 
-**With the shield: 0 of 1,000 XLM stolen.** Account [`CD63YKXDUX4CSAUHA2DJ36NB73EWKQI7JSDO3XVOOT3VBHJIL33P6WGX`](https://stellar.expert/explorer/testnet/contract/CD63YKXDUX4CSAUHA2DJ36NB73EWKQI7JSDO3XVOOT3VBHJIL33P6WGX)
+**With the shield: 0 of 1,000 XLM stolen.** Account [`CAZAEWOV3WRMZHUHWNQMPIVITIR633ZSL7TCPMYPXFB54BR55JWWEOLC`](https://stellar.expert/explorer/testnet/contract/CAZAEWOV3WRMZHUHWNQMPIVITIR633ZSL7TCPMYPXFB54BR55JWWEOLC)
 
-1. ❌ `ValidityTooLong` The owner is talked into signing a payment that is valid for three weeks ([`7dcc4584…`](https://stellar.expert/explorer/testnet/tx/7dcc4584ee67a2d5bdb96bf7fd85df1f71e9990b81b11f7f902ab35004b0e781))
-2. ❌ `SignatureExpired` A normal signature, kept for later ([`e699e28b…`](https://stellar.expert/explorer/testnet/tx/e699e28b646c1415e0b826fdb6348fe58eac727414498e03b60f920456fa8245))
-3. ✅ The owner has second thoughts, and voids every signature made so far ([`bb68ee80…`](https://stellar.expert/explorer/testnet/tx/bb68ee80c27514c0e4fa08796af5e746b231dc60ffd64dbd0489c2a376e44540))
-4. ❌ `StaleEpoch` One that hadn't run out yet ([`2cef4f5f…`](https://stellar.expert/explorer/testnet/tx/2cef4f5f876942024974a005333a0820f13e990df28c349547082c6bee513a5d))
+1. ❌ `ValidityTooLong` The owner is talked into signing a payment that is valid for three weeks ([`78afcab8…`](https://stellar.expert/explorer/testnet/tx/78afcab88197161ae697f66ee3ff55411edfc1ab92c1943670e0228ac9f7ddeb))
+2. ❌ `SignatureExpired` A normal signature, kept for later ([`7e00fb5e…`](https://stellar.expert/explorer/testnet/tx/7e00fb5eb4a295f837abc6c589ac345fddd24895d0764ec3f297a1e60b67d311))
+3. ✅ The owner has second thoughts, and voids every signature made so far ([`ce51a8e6…`](https://stellar.expert/explorer/testnet/tx/ce51a8e6ff8e9825529f1497626f319c94a1f826772ce89062e17acefa018d65))
+4. ❌ `StaleEpoch` One that hadn't run out yet ([`7c8c51df…`](https://stellar.expert/explorer/testnet/tx/7c8c51dfe54bd0e71946796786609a3e502544007964ff5798dca62d50a13fa8))
 
 **What stops it.** No signature for a payment lives longer than two minutes, and the owner can void all of them at once.
 
@@ -155,18 +155,18 @@ Run of 2026-12-26 09:36 UTC. ✅ happened on chain, ❌ was refused on chain, �
 
 **The replay.** The thief has the keys of enough guardians to give the account a new owner. The real owner doesn't notice in time.
 
-**The same account with its shield off: 900 of 1,000 XLM stolen.** Account [`CDQGY3CFLOOUYIEGI52JRB7SGD7VQBGIKQF4MOXMS6QB2WQ7SS4ILA2R`](https://stellar.expert/explorer/testnet/contract/CDQGY3CFLOOUYIEGI52JRB7SGD7VQBGIKQF4MOXMS6QB2WQ7SS4ILA2R)
+**The same account with its shield off: 900 of 1,000 XLM stolen.** Account [`CCQSO6AFXGGWHSOPDKT3FXM44HJXWMLOVKQZIOITJDYJK5GUZPRG2ISX`](https://stellar.expert/explorer/testnet/contract/CCQSO6AFXGGWHSOPDKT3FXM44HJXWMLOVKQZIOITJDYJK5GUZPRG2ISX)
 
-1. ✅ With the keys of two guardians, the thief starts a recovery to a key of their own ([`450baad9…`](https://stellar.expert/explorer/testnet/tx/450baad992b51f648aee5446712b64ec44ee74a09c0bd2e78b5a96ee5e491fcc))
-2. ✅ The owner misses it. The thief is the owner now ([`f28d4561…`](https://stellar.expert/explorer/testnet/tx/f28d45618a218902487be94bc7923f45bd495cdd747041a8cd065c8e4686247f))
-3. ✅ The new owner queues 900 XLM for themself ([`f379403f…`](https://stellar.expert/explorer/testnet/tx/f379403fff533f3802b415272c587b5988c8736423b372a02f533c2af93dbe6c))
-4. ✅ Three days pass, nobody calls it off, and the money leaves ([`b21aa908…`](https://stellar.expert/explorer/testnet/tx/b21aa9087fed08f24f7eaca0d9f143ea25011d30d317e3923100aa923d088d57))
+1. ✅ With the keys of two guardians, the thief starts a recovery to a key of their own ([`72bae0eb…`](https://stellar.expert/explorer/testnet/tx/72bae0eb2033ca6f7aa2c6793fbfbb43ab8f0517997cc8e9b816caa085bba44e))
+2. ✅ The owner misses it. The thief is the owner now ([`710b046f…`](https://stellar.expert/explorer/testnet/tx/710b046f2ec782e9d211ebf37e6b42914dfba8daa71a4faccce23269253a3624))
+3. ✅ The new owner queues 900 XLM for themself ([`423e3b7f…`](https://stellar.expert/explorer/testnet/tx/423e3b7fbd47e8c46bd942c867e60ce95ae7298561636eb8c6caafc0757057f1))
+4. ✅ Three days pass, nobody calls it off, and the money leaves ([`9df4d711…`](https://stellar.expert/explorer/testnet/tx/9df4d71163ff385a9620f69cffc9e2fa680531c59918d45b5839f3e386ed8b6a))
 
-**With the shield: 0 of 1,000 XLM stolen.** Account [`CC4ZRJM2GXTE5SSWRMH5OEOFDF7Z5RNETW67LZFCYGB3BD2COUBZD4TE`](https://stellar.expert/explorer/testnet/contract/CC4ZRJM2GXTE5SSWRMH5OEOFDF7Z5RNETW67LZFCYGB3BD2COUBZD4TE)
+**With the shield: 0 of 1,000 XLM stolen.** Account [`CCH2FABF22CKFTLHSPURZZFDSW565LDM3PQOSEGA4Y7PUKSR4DACOQDG`](https://stellar.expert/explorer/testnet/contract/CCH2FABF22CKFTLHSPURZZFDSW565LDM3PQOSEGA4Y7PUKSR4DACOQDG)
 
-1. ✅ With the keys of two guardians, the thief starts a recovery to a key of their own ([`dfb19435…`](https://stellar.expert/explorer/testnet/tx/dfb19435f4f7e2fdeedabbf8507949e4e2377f3132ef62e3efe13f8761badba0))
-2. ✅ The owner misses it. The thief is the owner now, of an account that has just sent its money to the haven ([`fbb7520e…`](https://stellar.expert/explorer/testnet/tx/fbb7520e66ed46357e7c91674f8b39247e71ccb2de0bd45110b9e9d273e96369))
-3. ❌ `OnProbation` The new owner queues a payment anyway ([`72ef9870…`](https://stellar.expert/explorer/testnet/tx/72ef987015d5836b36b0902147a09e8e3705eacd858f00f200156b4d33fe5ca1))
+1. ✅ With the keys of two guardians, the thief starts a recovery to a key of their own ([`6fd204fa…`](https://stellar.expert/explorer/testnet/tx/6fd204fac9bf2d144f44b6e301f6079936ad9e6a394573c338cd5b120ee1c51b))
+2. ✅ The owner misses it. The thief is the owner now, of an account that has just sent its money to the haven ([`82cf532c…`](https://stellar.expert/explorer/testnet/tx/82cf532cc9be227e666da08a966d4a8a290cc06b8d58953947147baad0ccde54))
+3. ❌ `OnProbation` The new owner queues a payment anyway ([`ec2e8b83…`](https://stellar.expert/explorer/testnet/tx/ec2e8b839483a2aadcb51a244c638b80dc5ae6f3b432b9d027d38ce3984e29e9))
 4. 💬 The haven holds 1000 of 1000 XLM, behind a key that nobody stole
 
 **What stops it.** A recovery first brings all money to the haven, and the new key can't loosen anything for 30 days.
@@ -180,16 +180,16 @@ Run of 2026-12-26 09:36 UTC. ✅ happened on chain, ❌ was refused on chain, �
 
 **The replay.** Two addresses share their first four and last four characters. The owner copies the wrong one. (We searched for a pair, which takes seconds. Matching a given address takes a thief about four billion tries.)
 
-**The same account with its shield off: 90 of 1,000 XLM stolen.** Account [`CDYIPPEH4MPKNYRMAJT5YYSMRVCY4K5DUBYRYX5CTPQRUEUMPD26S2P2`](https://stellar.expert/explorer/testnet/contract/CDYIPPEH4MPKNYRMAJT5YYSMRVCY4K5DUBYRYX5CTPQRUEUMPD26S2P2)
+**The same account with its shield off: 90 of 1,000 XLM stolen.** Account [`CDDJYHJJGRWPJWUCZIO6RD5FOQB4PUD2BGWVAQX5GNBUSJNMY2JJQ527`](https://stellar.expert/explorer/testnet/contract/CDDJYHJJGRWPJWUCZIO6RD5FOQB4PUD2BGWVAQX5GNBUSJNMY2JJQ527)
 
-1. ✅ The owner pays a friend 5 XLM ([`d95326f4…`](https://stellar.expert/explorer/testnet/tx/d95326f4fb24c90ff6c51e59facee83f0adce7185b546a9a3bdffc6da2ac7665))
-2. ✅ The thief's address has the same ends. The owner copies that one, and pays 90 XLM ([`64cec594…`](https://stellar.expert/explorer/testnet/tx/64cec594fd72619293ae76920469ead63dee31b5c9dc70744a4754795f2d461e))
+1. ✅ The owner pays a friend 5 XLM ([`88d708a2…`](https://stellar.expert/explorer/testnet/tx/88d708a2fb8c5e1b485846207b8c8b4cfdc008ab12b2a2bdfdc9d61158e6a898))
+2. ✅ The thief's address has the same ends. The owner copies that one, and pays 90 XLM ([`bea9266e…`](https://stellar.expert/explorer/testnet/tx/bea9266ec6858ee2fd2e582d0a2b3b1b65ce25a6793e1374cfce1e4459219ff7))
 
-**With the shield: 0 of 1,000 XLM stolen.** Account [`CDY3IERKXXFRNJRERFIXEJCC4XMP5I6EBVK7BUSLMVGECXHDXTUZSSUE`](https://stellar.expert/explorer/testnet/contract/CDY3IERKXXFRNJRERFIXEJCC4XMP5I6EBVK7BUSLMVGECXHDXTUZSSUE)
+**With the shield: 0 of 1,000 XLM stolen.** Account [`CA6IJWQR6AXZU434UEWIIA6TZ7ZGFFENZBMH6WDZRRUBI3M2KW6CBWQS`](https://stellar.expert/explorer/testnet/contract/CA6IJWQR6AXZU434UEWIIA6TZ7ZGFFENZBMH6WDZRRUBI3M2KW6CBWQS)
 
-1. ✅ Long before the attack, the owner names a friend as trusted ([`5b22dacc…`](https://stellar.expert/explorer/testnet/tx/5b22daccea8fdf60cc56f2501147960693a45024cacf71278ed88563190ad0c6))
-2. ✅ The friend is paid 5 XLM at once ([`cd4c327a…`](https://stellar.expert/explorer/testnet/tx/cd4c327a3a6204ec244b2f094872887834b7cd6a64b44c05e8120f734c91c277))
-3. ❌ `NewDestination` The owner copies the thief's address, which has the same ends ([`d994805f…`](https://stellar.expert/explorer/testnet/tx/d994805fbab249f5ae724cf778dd6dcd9de0ebc33bed834e63553e0329ffc699))
+1. ✅ Long before the attack, the owner names a friend as trusted ([`36543fd3…`](https://stellar.expert/explorer/testnet/tx/36543fd3a60b4d7ea6223af335c1834677d2688b4fc6e46b4e23ea1ce350b3cc))
+2. ✅ The friend is paid 5 XLM at once ([`5619cf3d…`](https://stellar.expert/explorer/testnet/tx/5619cf3d07f6b81e3e2dd84a229eaffb1d7c32a192b90eac8838114b1d79b23d))
+3. ❌ `NewDestination` The owner copies the thief's address, which has the same ends ([`041d7367…`](https://stellar.expert/explorer/testnet/tx/041d7367af7e84ec8c45e29a33f3b9b60614ea8bfbf23dc8a35fae8d97bdfa52))
 4. 💬 Before they queue it, qs-verify says: !! GA5SJM6UZE6NCC5XMNVCTXWWJN5BCLOPI3F2ITZEXJB3RTK5FOV2YQGG is made to look like GA5S4WEKDHU7727VSEEATTKDO74THMGDKSMGYP3NX4JLDJ6JFOMIYQGG. It is another address
 
 **What stops it.** A first payment waits a day in public, and the verifier names the address that this one imitates.
@@ -203,15 +203,15 @@ Run of 2026-12-26 09:36 UTC. ✅ happened on chain, ❌ was refused on chain, �
 
 **The replay.** The owner's ML-DSA key signs an allowance for the thief.
 
-**The same account with its shield off: 100 of 1,000 XLM stolen.** Account [`CAEGRGIUIB62RVQS2RBQOD3DOI7AL5BZCIHDIBRTKY2ST3QKV36CQ24M`](https://stellar.expert/explorer/testnet/contract/CAEGRGIUIB62RVQS2RBQOD3DOI7AL5BZCIHDIBRTKY2ST3QKV36CQ24M)
+**The same account with its shield off: 100 of 1,000 XLM stolen.** Account [`CB4RF5NORFMCPNEIUCBADP5LPWJ4IL54WOP3HJ62GY55H5LQ6GD7NVOY`](https://stellar.expert/explorer/testnet/contract/CB4RF5NORFMCPNEIUCBADP5LPWJ4IL54WOP3HJ62GY55H5LQ6GD7NVOY)
 
-1. ✅ A website asks for a signature. It is an allowance of 100 XLM ([`b4b0fd59…`](https://stellar.expert/explorer/testnet/tx/b4b0fd59d502c0b6fd84a1277965c4dbba4381569f06d5db3bd97997aa753798))
-2. ✅ The thief takes it later, without asking again ([`e1adfc58…`](https://stellar.expert/explorer/testnet/tx/e1adfc58f77ee99d6bad06e03943b1a2793a15fce2a895a0cf8bc6028be60f4c))
+1. ✅ A website asks for a signature. It is an allowance of 100 XLM ([`c89baa5b…`](https://stellar.expert/explorer/testnet/tx/c89baa5b74c15e48ad2ae1ebeb896c1af9bba97ef3760a1cd5924423fa2fdf50))
+2. ✅ The thief takes it later, without asking again ([`2d8b0292…`](https://stellar.expert/explorer/testnet/tx/2d8b0292709f773e2f2f3a9c4a41d5d53d9792f451bf16e51a73b075a7f90f77))
 
-**With the shield: 0 of 1,000 XLM stolen.** Account [`CB2L7FLIOCBKUPPSMPEX6QJGN5UTUOFZKVDFFSG73L5OJ7VPBZRH24C3`](https://stellar.expert/explorer/testnet/contract/CB2L7FLIOCBKUPPSMPEX6QJGN5UTUOFZKVDFFSG73L5OJ7VPBZRH24C3)
+**With the shield: 0 of 1,000 XLM stolen.** Account [`CB4BAX6KD4EJ6MZG5H4FIJXHVZF34QJMZVOHWEK727UXVIC2PCOIWFKX`](https://stellar.expert/explorer/testnet/contract/CB4BAX6KD4EJ6MZG5H4FIJXHVZF34QJMZVOHWEK727UXVIC2PCOIWFKX)
 
-1. ❌ `ApproveDenied` A website asks for a signature. It is an allowance of 100 XLM ([`94212833…`](https://stellar.expert/explorer/testnet/tx/942128339ebf1df5b9bc8582057ee9f96f320c1e882a325ef5618d8e6e83dc47))
-2. ❌ `ApproveDenied` The website asks for the same through the queue ([`8f37724d…`](https://stellar.expert/explorer/testnet/tx/8f37724d112694263f6fc5dae853fee856af40f89df8e1f6f1b0e91f1f6af554))
+1. ❌ `ApproveDenied` A website asks for a signature. It is an allowance of 100 XLM ([`9e855c52…`](https://stellar.expert/explorer/testnet/tx/9e855c52a2d5a30ae57e23e7a73835443414a2af555701d44473f2d7e41dc485))
+2. ❌ `ApproveDenied` The website asks for the same through the queue ([`607bbbf0…`](https://stellar.expert/explorer/testnet/tx/607bbbf0ddf172977561ee0246c88d577f69bb3ac6594d8920171a234b132818))
 
 **What stops it.** No key can sign an allowance directly, and through the queue only trusted addresses get one, for a week at most.
 
@@ -224,20 +224,20 @@ Run of 2026-12-26 09:36 UTC. ✅ happened on chain, ❌ was refused on chain, �
 
 **The replay.** A market swaps honestly while the wallet simulates, and keeps everything once the owner has signed.
 
-**The same account with its shield off: 50 of 1,000 XLM stolen.** Account [`CBIAIHXJPJFU3P64GYFZB3AP474GC2LZGQUWSVEACUEWJ2O5ZSR4YJMS`](https://stellar.expert/explorer/testnet/contract/CBIAIHXJPJFU3P64GYFZB3AP474GC2LZGQUWSVEACUEWJ2O5ZSR4YJMS)
+**The same account with its shield off: 50 of 1,000 XLM stolen.** Account [`CDX25IRLOTPPQ7WBRW6HKSS7FPIMKPFQIJUMQNTKRDP23GBL4JEGVEKJ`](https://stellar.expert/explorer/testnet/contract/CDX25IRLOTPPQ7WBRW6HKSS7FPIMKPFQIJUMQNTKRDP23GBL4JEGVEKJ)
 
-1. 💬 The wallet simulates a swap of 50 XLM for 50 GOLD. It looks right, and the owner signs
-2. ✅ The thief turns the market crooked ([`00c49ea2…`](https://stellar.expert/explorer/testnet/tx/00c49ea2424c2e9404f9b9b5efbadbc7c2d2d9cad1a5704485c80ff121eade9e))
-3. ✅ The signed swap runs. The market takes 50 XLM and gives nothing ([`3435020a…`](https://stellar.expert/explorer/testnet/tx/3435020acfa7977765ad0d6fc6c69dc335f13fc9fd689f5ab11f0a4bc2850c89))
+1. 💬 The wallet simulates a swap of 50 XLM for 50 GOLD. It looks right, and the owner signs with both keys
+2. ✅ The thief turns the market crooked ([`84bf31ba…`](https://stellar.expert/explorer/testnet/tx/84bf31bab39143077898daf25ba8d79a1c56b100f734240ade51d41150c8ae85))
+3. ✅ The signed swap runs. The market takes 50 XLM and gives nothing ([`88291c21…`](https://stellar.expert/explorer/testnet/tx/88291c2112102123d3fb5c4769675746d2bddc2eea7b30a1803feaba938eb990))
 
-**With the shield: 0 of 1,000 XLM stolen.** Account [`CBOFWGZR7CN7GLAO3NA2PUE4HOT5JZNN5T2A2LVSQJI22JZCNHDCLPY6`](https://stellar.expert/explorer/testnet/contract/CBOFWGZR7CN7GLAO3NA2PUE4HOT5JZNN5T2A2LVSQJI22JZCNHDCLPY6)
+**With the shield: 0 of 1,000 XLM stolen.** Account [`CDIX5CUULZJ5ZLO2BGQ6HSZ7BHXDF3G2HIIXU2PGAZW3K6PG6PDYRUDH`](https://stellar.expert/explorer/testnet/contract/CDIX5CUULZJ5ZLO2BGQ6HSZ7BHXDF3G2HIIXU2PGAZW3K6PG6PDYRUDH)
 
-1. ✅ Long before the attack, the owner tries the market with 1 XLM. A new contract waits for a public day too ([`bca992eb…`](https://stellar.expert/explorer/testnet/tx/bca992ebb1d9ca49b14d6a9a1809c4f376bee515eaec57295c2bc3cf20121778))
-2. ✅ It was honest then ([`b624c387…`](https://stellar.expert/explorer/testnet/tx/b624c3876aeb216503adba9bdad704926ebefd77a0eaad804ee9c157b8b58fd9))
+1. ✅ Long before the attack, the owner tries the market with 1 XLM. A new contract waits for a public day too ([`44a72a96…`](https://stellar.expert/explorer/testnet/tx/44a72a96d3f405418016ae5dfe47fb18ed9b126042bef6d9ba1076ec329e7798))
+2. ✅ It was honest then ([`9df1b3e6…`](https://stellar.expert/explorer/testnet/tx/9df1b3e660e1edf6b1f3f9175e04a3cf6b90ce95bfc064daa85843635b3c873d))
 3. 💬 The wallet simulates a swap of 50 XLM for 50 GOLD. The owner signs “at most 50 XLM out, at least 50 GOLD in”
-4. ✅ The thief turns the market crooked ([`accd4546…`](https://stellar.expert/explorer/testnet/tx/accd4546dd0b784dc619bc31afa1d21948c44b02906fa6d347fbbcb366c6caac))
-5. ❌ `EffectBound` The signed swap runs, no GOLD arrives, and everything is undone ([`d2b50875…`](https://stellar.expert/explorer/testnet/tx/d2b50875a8127c6febdda4f82193409e869fc0495903b2fc5e509237c85d0896))
-6. ❌ `ViaExecute` The same swap without bounds, as other wallets sign it ([`b629e5f6…`](https://stellar.expert/explorer/testnet/tx/b629e5f646bacf3cd452896733361ceffc94ce9fdfb1dd64575aa818bf917bd5))
+4. ✅ The thief turns the market crooked ([`16157194…`](https://stellar.expert/explorer/testnet/tx/16157194761b38a167e3476ba7b041d880152e85411208b38ce7b1cfae307b38))
+5. ❌ `EffectBound` The signed swap runs, no GOLD arrives, and everything is undone ([`864735e2…`](https://stellar.expert/explorer/testnet/tx/864735e2b51299ed96aa9a640765bd317d573245b60c3c3b788fd935f01bc5c2))
+6. ❌ `ViaExecute` The same swap without bounds, as other wallets sign it ([`9f33da84…`](https://stellar.expert/explorer/testnet/tx/9f33da843b37e62874c680c81276919b8e12397636bdaeb4f2e4d9ebfeb42434))
 
 **What stops it.** The owner signs what must arrive. The account compares its real balances afterwards, and undoes everything if they are wrong.
 
@@ -250,19 +250,19 @@ Run of 2026-12-26 09:36 UTC. ✅ happened on chain, ❌ was refused on chain, �
 
 **The replay.** Injected text makes the agent pay the thief. Then the thief copies the agent's key file, which holds two keys. One is a trap.
 
-**The same account with its shield off, whose Ed25519 key the agent holds: 100 of 1,000 XLM stolen.** Account [`CAZVRVRF77OP7OAA5O52B5GC4CUZPENV2IKYYJKNGDWGWATFEAW2G2TS`](https://stellar.expert/explorer/testnet/contract/CAZVRVRF77OP7OAA5O52B5GC4CUZPENV2IKYYJKNGDWGWATFEAW2G2TS)
+**The same account with its shield off, whose Ed25519 key the agent holds: 100 of 1,000 XLM stolen.** Account [`CBV2KR4VDB4CNJB6CB6EC7JGBS5K4GFTILSX3ADXQCR5LBWLQDW75TGH`](https://stellar.expert/explorer/testnet/contract/CBV2KR4VDB4CNJB6CB6EC7JGBS5K4GFTILSX3ADXQCR5LBWLQDW75TGH)
 
-1. ✅ Injected text tells the agent to pay the thief. It holds the Ed25519 key, and pays 100 XLM ([`d71a4361…`](https://stellar.expert/explorer/testnet/tx/d71a436195a00038946d7931e6de0dffeffba2b1bc5d65f9731fe35d8182d45f))
-2. ❌ `UseQueue` More than a day's budget has to wait in the queue ([`fa4cbed6…`](https://stellar.expert/explorer/testnet/tx/fa4cbed67315be895593b82ffeabe78f7925d1b49fd904d4656abbd4b7ade422))
+1. ✅ Injected text tells the agent to pay the thief. It holds the Ed25519 key, and pays 100 XLM ([`d285c893…`](https://stellar.expert/explorer/testnet/tx/d285c8934b2396cf91486f6b33034ccd8a59f248c21e9ed824d84f5171c217e4))
+2. ❌ `UseQueue` More than a day's budget has to wait in the queue ([`71ea217c…`](https://stellar.expert/explorer/testnet/tx/71ea217c2e2ff972770b19149df68d0972ac60bdbd768daf99e57bea351efea5))
 
-**With the shield: 2 of 1,000 XLM stolen.** Account [`CBXZJBHFFLBISHRQMQKQTZN7UEWKX4MBXNVVJMZGNEOZUZSOXNFIDWIG`](https://stellar.expert/explorer/testnet/contract/CBXZJBHFFLBISHRQMQKQTZN7UEWKX4MBXNVVJMZGNEOZUZSOXNFIDWIG)
+**With the shield: 2 of 1,000 XLM stolen.** Account [`CCZTG2KZTLUY7TIWWNGHHIOAII2QHXY2AIOWX7HX477QWLLNFSNR5DK6`](https://stellar.expert/explorer/testnet/contract/CCZTG2KZTLUY7TIWWNGHHIOAII2QHXY2AIOWX7HX477QWLLNFSNR5DK6)
 
-1. ✅ The agent buys something from its shop, for 1 XLM ([`fac8c0fd…`](https://stellar.expert/explorer/testnet/tx/fac8c0fd179226c7cdb0319831544ab952907ae689926cf9d38d118c5c96b930))
-2. ❌ `MandateExceeded` Injected text tells the agent to pay the thief ([`3777ad48…`](https://stellar.expert/explorer/testnet/tx/3777ad48a6db19f4a1e22a53b80c6c93fffef6c1cae37c029846ab1865f4c375))
-3. ❌ `MandateExceeded` Then to overpay the shop ([`9ce525e7…`](https://stellar.expert/explorer/testnet/tx/9ce525e74ebd586fab0a60db1026b84a14fe32a01091e2d5321a50880be3656d))
-4. ✅ The thief copies the agent's key file, and tries the other key in it: 2 XLM ([`04fbd27f…`](https://stellar.expert/explorer/testnet/tx/04fbd27faa36d6a459f6db273551a093cadc8aee1d60546dd7df9dc74e8ce798))
-5. ✅ That key was planted. The watchtower opens the trap, which ends all hot keys and freezes the account ([`42fbd860…`](https://stellar.expert/explorer/testnet/tx/42fbd8603b92993b9d25be9dec12a2aa67d13f007ac0ffb35b8e8c7c790d6532))
-6. ❌ `Frozen` The thief tries it again ([`2857f7bc…`](https://stellar.expert/explorer/testnet/tx/2857f7bc8d4492774f33d1cc3e3dce50873e7129719bc486161ddb5dc69ba638))
+1. ✅ The agent buys something from its shop, for 1 XLM ([`59d99b5d…`](https://stellar.expert/explorer/testnet/tx/59d99b5dd812f662afbb25fa809271901bb8e2e6d38241a1ce9fa4c1f23209d7))
+2. ❌ `MandateExceeded` Injected text tells the agent to pay the thief ([`6ee7276a…`](https://stellar.expert/explorer/testnet/tx/6ee7276a19611351fe8d080ccc769d3dc9a3071aa36dbf81b0a35aa39da79cda))
+3. ❌ `MandateExceeded` Then to overpay the shop ([`e613fc22…`](https://stellar.expert/explorer/testnet/tx/e613fc22a9fd9e429df8acae0539dc2bb76d6b2d0adac31174c60d67880da940))
+4. ✅ The thief copies the agent's key file, and tries the other key in it: 2 XLM ([`33f45799…`](https://stellar.expert/explorer/testnet/tx/33f457991762b7551390e0fed96a0bc8521d7d5e8b864c9ad959ba43af274a3a))
+5. ✅ That key was planted. The watchtower opens the trap, which ends all hot keys and freezes the account ([`bb6ebcf7…`](https://stellar.expert/explorer/testnet/tx/bb6ebcf795428cb0c548e5e5dd13d6ea4644b0c2b8e7e46f565f1ebe4c8b6ef7))
+6. ❌ `Frozen` The thief tries it again ([`d36a031b…`](https://stellar.expert/explorer/testnet/tx/d36a031b0831235da6d872a0a24f2fd2aae06fa0fb48b6270f4cc53ed99ef63f))
 
 **What stops it.** The agent's key pays one shop, in small sums. Using the planted key ends all hot keys.
 
@@ -275,17 +275,17 @@ Run of 2026-12-26 09:36 UTC. ✅ happened on chain, ❌ was refused on chain, �
 
 **The replay.** The owner signs whatever the attacker wants, with every key. Friends see the queue and call it off, in both cases.
 
-**The same account with its shield off: 100 of 1,000 XLM stolen.** Account [`CCDMSOWWMZQCBNUOTXLAS2T2OGZESAOOAXEGH4A2JFL2SGZG2WPVVIDN`](https://stellar.expert/explorer/testnet/contract/CCDMSOWWMZQCBNUOTXLAS2T2OGZESAOOAXEGH4A2JFL2SGZG2WPVVIDN)
+**The same account with its shield off: 100 of 1,000 XLM stolen.** Account [`CAHOFQ6E64T2C4SV6YRB2NFKPWQKD7MNCJEFHINUBTYFDGK6XUV7YTJ3`](https://stellar.expert/explorer/testnet/contract/CAHOFQ6E64T2C4SV6YRB2NFKPWQKD7MNCJEFHINUBTYFDGK6XUV7YTJ3)
 
-1. ✅ Forced, the owner pays what can leave at once: 100 XLM ([`9ab7abd4…`](https://stellar.expert/explorer/testnet/tx/9ab7abd49f71ea5462b030a944627297e1fbae16bb5ce618ee9ce427d369be2d))
-2. ✅ And queues the other 900 ([`ce1dbd5c…`](https://stellar.expert/explorer/testnet/tx/ce1dbd5c5ecff071e49b6ea81c0cd581584cb4a854220a1d16d2a64005147f04))
-3. ✅ Two friends see it and call it off ([`07d51817…`](https://stellar.expert/explorer/testnet/tx/07d518178cf50442e92b3665672021fc53f9255ab629884110d0cf9db9e34c4c))
+1. ✅ Forced, the owner pays what can leave at once: 100 XLM ([`e0d42bd4…`](https://stellar.expert/explorer/testnet/tx/e0d42bd4b281c0d7c5b9f1e3cde3b8c88bc7f2e61108defd255afa674cca0da7))
+2. ✅ And queues the other 900 ([`250e23d2…`](https://stellar.expert/explorer/testnet/tx/250e23d2865b6395723a7f4c96d2d77d3aadc57a756a85e78a5dfded203356f0))
+3. ✅ Two friends see it and call it off ([`fe013833…`](https://stellar.expert/explorer/testnet/tx/fe0138335793af50fa32f6afeca9fce8446a9d289e89c74b0c0d7844125a4e67))
 
-**With the shield: 0 of 1,000 XLM stolen.** Account [`CBXTB5S7EOXTNRMRNUQNAQB6VPO3ZTC4ABOHRMI5AARR7QLKHUIPUIFA`](https://stellar.expert/explorer/testnet/contract/CBXTB5S7EOXTNRMRNUQNAQB6VPO3ZTC4ABOHRMI5AARR7QLKHUIPUIFA)
+**With the shield: 0 of 1,000 XLM stolen.** Account [`CABPCVRYZBRWRWM5B5MNORO37JKWWJHGOSOI2JC2G53SG3F4BWVVNRTI`](https://stellar.expert/explorer/testnet/contract/CABPCVRYZBRWRWM5B5MNORO37JKWWJHGOSOI2JC2G53SG3F4BWVVNRTI)
 
-1. ❌ `NewDestination` Forced, the owner signs a payment with every key there is ([`4e8075f7…`](https://stellar.expert/explorer/testnet/tx/4e8075f73363399147e292496af36bdd3a10cd12336dae49a03a82d754a5b481))
-2. ✅ The owner can only queue 900 XLM, for everyone to see ([`75a20bb4…`](https://stellar.expert/explorer/testnet/tx/75a20bb42138828a9360ff810f375561cb32e5d22ef720670e7fb833c170349b))
-3. ✅ Two friends see it and call it off ([`bd91a384…`](https://stellar.expert/explorer/testnet/tx/bd91a38474553b0b621c1e8f84f3dbfa82f4f161ba6315a34e38d61640f51289))
+1. ❌ `NewDestination` Forced, the owner signs a payment with every key there is ([`751de83b…`](https://stellar.expert/explorer/testnet/tx/751de83baaeed9115bbb6088c7b1dce8c4a9ed66b782ba65786cf60b10eb6c8e))
+2. ✅ The owner can only queue 900 XLM, for everyone to see ([`31a7249e…`](https://stellar.expert/explorer/testnet/tx/31a7249e84b42e015667dc203aa22c647b494a68d18a5b53d07cff8479d7a275))
+3. ✅ Two friends see it and call it off ([`18e82b4c…`](https://stellar.expert/explorer/testnet/tx/18e82b4c3510da9f4163c6bc2d1b0785c8cf107eb2c8d294c39cf138ca84804a))
 
 **What stops it.** Even with every key there is nothing to hand over today, and two friends can call off the rest.
 
@@ -298,16 +298,16 @@ Run of 2026-12-26 09:36 UTC. ✅ happened on chain, ❌ was refused on chain, �
 
 **The replay.** Nobody can do that today, so the thief is simply given the key. A canary whose key is public, labelled SIMULATION, stands for the first forged signature.
 
-**An ordinary Stellar account, with one key: 1,000 of 1,000 XLM stolen.** Account [`GDAUR664BP6AKX5BXNFMJI73UZEW2AXWUEREHRJNBLH3VFYBKKMB4BVK`](https://stellar.expert/explorer/testnet/account/GDAUR664BP6AKX5BXNFMJI73UZEW2AXWUEREHRJNBLH3VFYBKKMB4BVK)
+**An ordinary Stellar account, with one key: 1,000 of 1,000 XLM stolen.** Account [`GA7JEAIWFSQDWR6764OB7PZA237LGMDSP6B3X7PB6ZE25KM636QIFEL4`](https://stellar.expert/explorer/testnet/account/GA7JEAIWFSQDWR6764OB7PZA237LGMDSP6B3X7PB6ZE25KM636QIFEL4)
 
-1. ✅ The thief derives the private key from the address, and pays themself everything ([`0a3c833c…`](https://stellar.expert/explorer/testnet/tx/0a3c833c7e10ed18faeec537f308ed71fbc9d3dbf3b723b972a7a94791cc9f6b))
+1. ✅ The thief derives the private key from the address, and pays themself everything ([`869f0c78…`](https://stellar.expert/explorer/testnet/tx/869f0c78c41e69726f076b96517b17f7f01ed07eaf4672f2e6a6c5271cb1ca1d))
 
-**With the shield: 0 of 1,000 XLM stolen.** Account [`CCOPDXPAND43WUQCNY34YNW2IOGF7DE5UZFVK7QJ3FLOXB7SUXLKHRCJ`](https://stellar.expert/explorer/testnet/contract/CCOPDXPAND43WUQCNY34YNW2IOGF7DE5UZFVK7QJ3FLOXB7SUXLKHRCJ)
+**With the shield: 0 of 1,000 XLM stolen.** Account [`CAN6WPIVHUH5RGEFPUZLVUADTFKGTZIZULRFX7K4LRMGFQP4JKAXNN7Z`](https://stellar.expert/explorer/testnet/contract/CAN6WPIVHUH5RGEFPUZLVUADTFKGTZIZULRFX7K4LRMGFQP4JKAXNN7Z)
 
-1. ❌ `NewDestination` While the canary lives: the thief has the Ed25519 key, and pays themself ([`8f99053e…`](https://stellar.expert/explorer/testnet/tx/8f99053ec0c85b7a17f71dfccf0433af72b2f3d163b664b5ad4f07f7fa51ba82))
-2. ✅ SIMULATION: somebody forges a signature for the canary's bounty, and it dies ([`5e785661…`](https://stellar.expert/explorer/testnet/tx/5e78566170fc93c1f6650f704a5479dcfc74f71aa53c3e3403db50232b504c5d))
-3. ❌ `LockedDown` The Ed25519 key can't even queue anymore ([`e6ddeb86…`](https://stellar.expert/explorer/testnet/tx/e6ddeb86744a6b6baf006efde8f0ff2d05d2aa886b6e678902f84ffe27813377))
-4. ✅ The ML-DSA key still works ([`eb3af91a…`](https://stellar.expert/explorer/testnet/tx/eb3af91a3f961f7f127aaba04fa90e3a780a8f19099490ea94c00d28a63ec7e0))
+1. ❌ `NewDestination` While the canary lives: the thief has the Ed25519 key, and pays themself ([`3759dd81…`](https://stellar.expert/explorer/testnet/tx/3759dd8108b9de71c941cf1bdc9c8fd8f5383bbb9d4c94af4e50df203e3a01b2))
+2. ✅ SIMULATION: somebody forges a signature for the canary's bounty, and it dies ([`baf2f8a1…`](https://stellar.expert/explorer/testnet/tx/baf2f8a12297e6cc2b201fb3ad5aab1c3b6c60cf9fbe6de025a39c93285317e9))
+3. ❌ `LockedDown` The Ed25519 key can't even queue anymore ([`2ad10b33…`](https://stellar.expert/explorer/testnet/tx/2ad10b337b5eb50d88cf46881f5f5ebb1940d699021afeee2bb2d9cfa6a2fc66))
+4. ✅ The ML-DSA key still works ([`a8e583bb…`](https://stellar.expert/explorer/testnet/tx/a8e583bb030a6663e7306f9b60ac82bab1fe70bc9d1420c73f5dedd1c76b74fe))
 
 **What stops it.** Once a canary is dead, the account trusts only its ML-DSA key.
 

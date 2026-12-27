@@ -1,6 +1,7 @@
 //! Calls to other contracts, held to what they may do to the vault's balances.
 
 use crate::{policy::twice, types::*};
+use call_names::Names;
 use soroban_sdk::{
     auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
     symbol_short,
@@ -13,9 +14,14 @@ const MAX_GRANTS: u32 = 16;
 
 /// What a plan deals with.
 pub struct Touched {
-    pub contracts: Vec<Address>,
+    /// Everybody it names, wherever in it.
+    pub names: Names,
+    /// Every function that it calls, or lets others call for the vault.
+    pub uses: Vec<Grant>,
     /// Gives somebody a right that outlasts the calls. No balance shows it.
     pub gives: bool,
+    /// Some of it can't be read.
+    pub opaque: bool,
 }
 
 /// Every token with a tier is weighed too, and may not shrink unless the plan
@@ -43,8 +49,10 @@ pub fn check(env: &Env, p: &Policy, plan: &Plan) -> Result<Touched, VaultError> 
     let me = env.current_contract_address();
     let assets = weighed(env, p, plan);
     let mut t = Touched {
-        contracts: Vec::new(env),
+        names: Names::new(env),
+        uses: Vec::new(env),
         gives: false,
+        opaque: false,
     };
     let mut left = MAX_GRANTS;
     for c in plan.calls.iter() {
@@ -82,7 +90,7 @@ fn grants(
                 return Err(VaultError::InvalidPlan);
             }
             if g.func == symbol_short!("transfer") {
-                add(&mut t.contracts, who(1).ok_or(VaultError::InvalidPlan)?);
+                t.names.add(who(1).ok_or(VaultError::InvalidPlan)?);
             }
         } else {
             note(t, env, &g);
@@ -93,16 +101,12 @@ fn grants(
 }
 
 fn note(t: &mut Touched, env: &Env, g: &Grant) {
-    add(&mut t.contracts, g.contract.clone());
+    t.names.add(g.contract.clone());
+    t.opaque |= !t.names.read(env, &g.args);
+    t.uses.push_back(g.clone());
     t.gives |= g.func == symbol_short!("approve")
         || g.func == symbol_short!("set_admin")
         || g.func == Symbol::new(env, "increase_allowance");
-}
-
-fn add(list: &mut Vec<Address>, a: Address) {
-    if !list.contains(&a) {
-        list.push_back(a);
-    }
 }
 
 fn moves(env: &Env, f: &Symbol) -> bool {
@@ -113,13 +117,34 @@ fn moves(env: &Env, f: &Symbol) -> bool {
 }
 
 /// Makes the calls and compares the balances. Returns what has changed.
-pub fn run(env: &Env, p: &Policy, plan: &Plan) -> Result<Vec<Bound>, VaultError> {
+///
+/// Every contract that is called with the vault's authority is asked for the
+/// vault's balance too: a share in a pool is worth something even if no tier
+/// names it.
+pub fn run(
+    env: &Env,
+    p: &Policy,
+    plan: &Plan,
+    uses: &Vec<Grant>,
+) -> Result<Vec<Bound>, VaultError> {
     let me = env.current_contract_address();
     let balance = |a: &Address| TokenClient::new(env, a).balance(&me);
     let mut before = Vec::new(env);
-    for asset in weighed(env, p, plan).iter() {
+    let assets = weighed(env, p, plan);
+    for asset in assets.iter() {
         let min_change = balance(&asset);
         before.push_back(Bound { asset, min_change });
+    }
+    let mut asked = assets;
+    for g in uses.iter() {
+        if asked.contains(&g.contract) {
+            continue;
+        }
+        asked.push_back(g.contract.clone());
+        if let Ok(Ok(min_change)) = TokenClient::new(env, &g.contract).try_balance(&me) {
+            let asset = g.contract;
+            before.push_back(Bound { asset, min_change });
+        }
     }
     for c in plan.calls.iter() {
         if !c.grants.is_empty() {

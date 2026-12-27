@@ -3,6 +3,7 @@ export * from "./client.ts";
 export * from "./errors.ts";
 export * from "./explain.ts";
 export * from "./keys.ts";
+export * from "./names.ts";
 export * from "./nums.ts";
 export * from "./openzeppelin.ts";
 export * from "./wots.ts";

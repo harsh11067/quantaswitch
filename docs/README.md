@@ -2,10 +2,9 @@
 
 | If you want to … | Read |
 |---|---|
-| judge the project | [SUBMISSION.md](./SUBMISSION.md) |
 | check a claim | [PROOF.md](./PROOF.md), every step with its transaction, and all contract IDs |
 | know what it can't do | [LIMITS.md](./LIMITS.md) |
-| understand the ideas from first principles | [LEARN.md](./LEARN.md), then [v2/TEACH-V2.md](./v2/TEACH-V2.md) |
+| see each claim next to the test that attacks it | [CLAIMS.md](./CLAIMS.md) |
 | see how the account is a firewall | [v4/](./v4/README.md): the guard, the vault, assets and agents |
 | understand the design of our own account | [ARCHITECTURE.md](./ARCHITECTURE.md), [v2](./v2/README.md), [v3](./v3/README.md), [LIFEBOAT.md](./LIFEBOAT.md) |
 | know why it is built this way | [DECISIONS.md](./DECISIONS.md) |
@@ -16,4 +15,4 @@
 | check a request before you sign | [v3/VERIFIER.md](./v3/VERIFIER.md) |
 | see what it costs | [BENCHMARKS.md](./BENCHMARKS.md) |
 | try it with your own wallet | [WALLET.md](./WALLET.md) |
-| see the plans from before the code | [planning/](./planning) |
+| see the designs from before the code | [v2/](./v2/README.md#version-2-assume-the-key-is-already-stolen), [v3/pack/](./v3/pack/README.md) |

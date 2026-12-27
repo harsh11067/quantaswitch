@@ -10,6 +10,10 @@ A **clock** has seconds and a ledger number. A **moment** has both too, and is r
 
 A **window** has a limit, an amount spent and a moment at which it resets. If that moment is reached, the window starts again: nothing spent, reset one day from now. `left` is the limit minus what is spent, and never below zero. An amount *fits* if it isn't negative and isn't more than what is left after that.
 
+How much of a budget is **used** is `spent × 10,000 ÷ limit`, rounded up: hundredths of a percent. It is 10,000 if nothing is left, or if the product doesn't fit into 128 bits. What is used of the day's *other* budgets is added up and handed to the kernel as one number, **others**.
+
+The **line** is where the rules' percentage stands today, for all tokens together. With percentage *p* and others *o*, a token may reach at most `limit × min(10,000, 100p − o) ÷ 10,000`, rounded down, and the breaker trips at `limit × min(10,000, 90p − o) ÷ 10,000`, rounded down. Neither factor goes below zero. Without a percentage there is no line. An amount *fits* only if it also stays within the line.
+
 The **breaker** has a number of payments, a moment at which that number resets, and a moment until which the account is frozen. The account is frozen as long as that last moment isn't reached.
 
 ## Acts
@@ -18,7 +22,7 @@ The **breaker** has a number of payments, a moment at which that number resets, 
 |---|---|
 | Pay | an amount, and a payee who is the *haven*, *known* or *new* |
 | Allow | an amount, and for how many ledgers |
-| Call | whether the contract is listed, and the worst asset in it: *fine*, *unknown* or *fake* |
+| Call | whether it is *listed* (the owner has listed the contract, and it has done this before with the code it has now), whether it names a *stranger*, and the worst asset in it: *fine*, *unknown* or *fake* |
 | Settings | whether it only makes things stricter, whether it changes code, whether every program it brings in is attested |
 | Protect | nothing. Cancelling and freezing |
 | Opaque | nothing. Not readable, or never allowed |
@@ -29,10 +33,10 @@ A set of flags. A witness signs for exactly these.
 
 | Flag | Value | When |
 |---|---|---|
-| new payee | 1 | Pay, amount not 0, payee new |
+| new payee | 1 | Pay, amount not 0, payee new. Call that names a stranger |
 | large | 2 | Pay, amount not 0, payee not the haven, and the token has no window or the amount doesn't fit |
 | allowance | 4 | Allow, amount not 0 |
-| calls | 8 | Call to a contract that isn't listed |
+| calls | 8 | Call that isn't listed |
 | control | 16 | Settings |
 | code | 32 | Settings that change code |
 | asset | 64 | Call with an asset that isn't fine |
@@ -55,7 +59,7 @@ In this order. The first line that applies is the answer.
 | Settings | not attested: no (13). Stricter: yes. Announced: yes, uses the announcement. Otherwise wait, settings (12), with *control* notice |
 | Pay | negative: no, amount (3). Haven: yes. Frozen: no (2). Zero: yes. Announced: yes, uses the announcement; a new payee is known from now on. New payee and the rules allow known payees only: wait (4). No window: wait (5). Doesn't fit: wait (6). Otherwise yes, and the window is charged |
 | Allow | negative: no, amount (3). Zero: yes. Frozen: no (2). More than 120,960 ledgers: no (8). Announced: yes, uses the announcement. Otherwise wait (7) |
-| Call | frozen: no (2). Fake asset: no (11). Announced: yes, uses the announcement. Unknown asset and the rules allow verified ones only: wait (10). Listed: yes. Otherwise wait (9) |
+| Call | frozen: no (2). Fake asset: no (11). Announced: yes, uses the announcement; if it names a stranger or isn't listed, everybody it names and what it does are known from now on. Unknown asset and the rules allow verified ones only: wait (10). Names a stranger: wait (4), whether or not the rules ask for known payees, because no budget limits what a contract pays out of its own books. Listed: yes. Otherwise wait (9) |
 
 Every wait but that of Settings has *payment* notice. An announced payment isn't charged to the window: it has been public for days, and nobody objected.
 
@@ -67,10 +71,10 @@ Only a Pay that got a yes in one of the last two ways (announced, or charged) is
 
 1. If the moment at which the number resets is reached, the number is 0 and resets one day from now.
 2. Add one.
-3. It trips if the payment was charged, the rules set a percentage, and `spent × 100 ≥ limit × percentage`. It also trips if the rules set a count and the number has reached it.
+3. It trips if the payment was charged, the rules set a percentage, and what is spent has reached the line's trip point. It also trips if the rules set a count and the number has reached it.
 4. If it trips, the account is frozen for one day from now, and the number is 0.
 
-The payment that trips it goes through. Refusing it would undo the whole transaction, and the freeze with it.
+The payment that trips it goes through, because refusing it would undo the whole transaction, and the freeze with it. It is still within the line. A payment that would cross the line doesn't fit, so it has to be announced.
 
 ## Announce
 

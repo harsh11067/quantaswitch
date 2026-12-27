@@ -89,7 +89,7 @@ Random sequences (≤ 60 ops) mixing v1 and v2 operations, random tiers and sign
 - Sentinel v0: rule hits produce the right action and reason code; it never calls a forbidden function (static check over its client).
 
 ## 9. Testnet E2E
-`scripts/demo-v2.ts` runs rows 35–54 (see `PLAN-V2.md`) and appends them to `proof.json` under `v2`. `npm run verify` checks v1 and v2 independently: v1 must pass even if v2 isn't deployed.
+`scripts/demo-v2.ts` runs rows 35–54 (see [PROOF](../PROOF.md)) and appends them to `proof.json` under `v2`. `npm run verify` checks v1 and v2 independently: v1 must pass even if v2 isn't deployed.
 
 ## 10. Browser (Playwright)
 Rescue tab: queue → cancel; It-wasn't-me; sweep confirm; frozen and contested banners. Code tab: policy edit → pin. Releases dossier renders a DAR report. Legacy: a Dormancy Plan signed with the test wallet extension. Reduced motion and keyboard-only paths for all of the above.

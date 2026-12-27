@@ -100,11 +100,27 @@ fill(
   [
     "| | |",
     "|---|---|",
-    `| **${n(Number(proof.v4.facts.guard.lost_to_a_thief_with_every_owner_key) / 1e7)} XLM** | is what a thief got from an account with 1,000 XLM behind the guard, although they had every owner key |`,
+    `| **${n(Number(proof.v4.facts.guard.lost_to_a_thief_with_every_owner_key) / 1e7)} XLM** | is what the thief of our demo got from an account with 1,000 XLM behind the guard, although they had every owner key. [Where that ends](./docs/CLAIMS.md) |`,
     `| **${lab.total.replays}** | kinds of theft replayed against two accounts each. Stolen: ${n(lab.total.lost_baseline)} of ${n(lab.total.at_stake)} XLM without the shield, ${n(lab.total.lost_shielded)} with it |`,
     `| **${all.length}** | steps of three demos on testnet. ${all.filter((r) => r.tx).length} have a transaction you can open, the others are refused before they become one |`,
     `| **${all.filter((r) => r.expect !== "ok").length}** | of them are attacks and mistakes, each refused with exactly the expected error |`,
     `| **49.1 billion XLM** | guarded by Ed25519 alone on Mainnet, counted from one complete ledger |`,
+  ].join("\n"),
+);
+
+const claims = JSON.parse(readFileSync(new URL("../claims.json", import.meta.url), "utf8")) as { claim: string; limit: string; tests: string[]; rows: string[] }[];
+const rowLink = (id: string) => {
+  const tx = all.find((r) => r.id === id)?.tx;
+  if (!tx) throw new Error(`a claim names row ${id}, which has no transaction`);
+  return `[${id}](https://stellar.expert/explorer/testnet/tx/${tx})`;
+};
+fill(
+  "docs/CLAIMS.md",
+  "claims",
+  [
+    "| The claim | Where it ends | Tests that attack it | On testnet |",
+    "|---|---|---|---|",
+    ...claims.map((x) => `| ${x.claim} | ${x.limit} | ${x.tests.map((t) => `[\`${t.split("::")[1]}\`](../contracts/tests/tests/suite/${t.split("::")[0]}.rs)`).join("<br>")} | ${x.rows.map(rowLink).join(", ") || "in the tests only"} |`),
   ].join("\n"),
 );
 

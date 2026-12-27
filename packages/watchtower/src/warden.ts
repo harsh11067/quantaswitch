@@ -20,10 +20,9 @@
  */
 import {
   type ChainMoment, FLAG, type GuardCall, type GuardRule, type GuardState, type Intent, type Needs, type Perimeter, ROLE, type VaultPolicy, type VaultState as SharedVaultState,
-  type Words, dangerWords, describeCall, describeWhat, policyChanges,
+  type Words, dangerWords, describeCall, describeWhat, policyChanges, trapTag,
 } from "@quantaswitch/guard";
 import { reached, toHex } from "@quantaswitch/sdk";
-import { sha256 } from "@noble/hashes/sha2.js";
 import { scValToNative } from "@stellar/stellar-sdk";
 import { type Retry, act } from "./act.ts";
 import type { Alert, Deed, Store } from "./types.ts";
@@ -118,7 +117,7 @@ export function judgeGuarded(g: Guarded, now: Now, me: string, lumens?: string, 
   for (const { rule, is } of g.agents) {
     const [m] = is.mandate;
     if (!m || !is.used.some((u) => u.last > 0n)) continue;
-    const secret = secrets.find((x) => toHex(sha256(x)) === toHex(m.tag));
+    const secret = secrets.find((x) => toHex(trapTag(g.id, x)) === toHex(m.tag));
     if (secret && m.until > 0n)
       out.push({ key: `trap:${g.id}:${rule}`, severity: "critical", text: `Somebody used key ${rule} of ${g.id}, which was planted as a trap. Whatever place it was in has been broken into.`, trap: { rule, secret } });
     else if (!secret) out.push({ key: `agent:${g.id}:${rule}`, severity: "warning", text: `The agent under rule ${rule} of ${g.id} has made its first payment. Revoke it if you never hired one.` });

@@ -24,9 +24,9 @@ So the account itself has to judge. Versions 1 to 3 did that inside an account o
 | `outcome` | Checks your balances after the calls. Works for ordinary `G…` accounts, too |
 | `policy-kernel` | A library, not a contract. The one place where decisions are made |
 
-The addresses are in [PROOF.md](../PROOF.md#deployed-contracts). `npm run demo:v4` repeats the whole story in 60 steps with fresh keys. 33 of them are attacks and mistakes, refused by the contracts on chain:
+The addresses are in [PROOF.md](../PROOF.md#deployed-contracts). `npm run demo:v4` repeats the whole story in 66 steps with fresh keys. 36 of them are attacks and mistakes, refused by the contracts on chain:
 
-- **A thief with every owner key** of a guarded account got 0 of 1,000 XLM. They tried a payment, an allowance, a new rule, a new signer, taking the guard off, and lying to the second reader.
+- **A thief with every owner key** of a guarded account got 0 of 1,000 XLM. They tried a payment, an allowance, a new rule, a new signer, taking the guard off, lying to the second reader, and a market that the owner knows. They could have paid the people the owner already pays, up to the daily budget.
 - **A team's vault with up to five stolen keys** lost nothing. One person, whose only right is to say no, brought the money to the haven.
 - **An estate** paid the heirs only after silence, a public call and two people's consent. The first time the owner was merely travelling, and one tap ended it.
 
@@ -42,7 +42,7 @@ These accounts run on a fast clock, where a day lasts seconds. Such an account s
 | **Assets** | Make your own fake USDC, and let the account look at it |
 
 ```bash
-npm run demo:v4                      # about 6 minutes, 60 steps
+npm run demo:v4                      # about 8 minutes, 66 steps
 npm run drill:warden                 # about 3 minutes: the watchtower calls off a theft
 npm run drill:reader                 # about a minute: a lying page against qs-verify (build it first)
 npm run quanta -- guard <C…>         # what an account allows, and what it lacks

@@ -1,0 +1,16 @@
+21336 decisions, 855 allowed by the old code
+no → yes   0
+yes → no   14
+other reason for a no   44
+storage readable both ways   true
+  closed  armed: transfer -1, signed by ML-DSA (now InsufficientSignature)
+  closed  armed: transfer in someone else's name, signed by ML-DSA (now InsufficientSignature)
+  closed  armed: a call to another contract, signed by ML-DSA (now InsufficientSignature)
+  closed  armed: nothing at all, signed by ML-DSA (now InsufficientSignature)
+  closed  armed, delays over: transfer -1, signed by ML-DSA (now InsufficientSignature)
+  closed  armed, delays over: transfer in someone else's name, signed by ML-DSA (now InsufficientSignature)
+  closed  armed, delays over: a call to another contract, signed by ML-DSA (now InsufficientSignature)
+  closed  armed, delays over: nothing at all, signed by ML-DSA (now InsufficientSignature)
+  closed  frozen by guardians: execute, signed by both keys (now Frozen)
+  closed  contested: execute, signed by ML-DSA (now Frozen)
+report hash   f246686a264b7e68d81374e50c8a92a1a338e363d31a0395daa55a40e467f9df

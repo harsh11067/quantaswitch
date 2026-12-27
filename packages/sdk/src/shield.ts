@@ -27,9 +27,13 @@ export const DANGERS: readonly { flag: number; name: string; why: string }[] = [
 export interface Shield {
   /** Pays at once only where it has paid before. Calls others only through `execute`. */
   known_only: boolean;
-  /** Freezes once this share of a day's budget has left: 10 to 100, or 0 for never. */
+  /**
+   * No more than this share of a day's budgets may leave at once, all tokens
+   * added up. It freezes when nine tenths of that are gone. 10 to 100, or 0
+   * for no such line.
+   */
   trip_percent: number;
-  /** Freezes at this many payments within an hour: 3 or more, or 0 for never. */
+  /** Freezes at this many payments within a day: 3 or more, or 0 for never. */
   trip_count: number;
   /** At most one. */
   witness: { key: PqKeyRef; flags: number }[];

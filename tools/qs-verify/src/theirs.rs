@@ -208,9 +208,12 @@ pub fn scval(v: &Val) -> R<x::ScVal> {
     })
 }
 
-pub fn hash(v: &Val) -> R<[u8; 32]> {
-    let raw = scval(v)?
+pub fn raw(v: &Val) -> R<Vec<u8>> {
+    scval(v)?
         .to_xdr(x::Limits::none())
-        .map_err(|e| e.to_string())?;
-    Ok(sha256(&[&raw]))
+        .map_err(|e| e.to_string())
+}
+
+pub fn hash(v: &Val) -> R<[u8; 32]> {
+    Ok(sha256(&[&raw(v)?]))
 }

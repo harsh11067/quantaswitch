@@ -8,6 +8,7 @@
 //! * a daily budget per token, for all keys and all rules of the account
 //!   together;
 //! * a first payment to anybody has to be public for a while before it happens;
+//! * so does a call that names a stranger, or does something for the first time;
 //! * no standing allowances, no calls to unlisted contracts, no fake assets;
 //! * dangerous requests need a second, separately built reader;
 //! * it freezes itself when too much leaves;
@@ -27,6 +28,7 @@ mod perimeter;
 mod read;
 pub mod types;
 
+pub use mandate::tag as trap_tag;
 use oz_types::{ContextRule, Signer};
 use policy_kernel::{self as kernel, Act, Breaker, Input, Moment, Payee, Signed, Verdict};
 use soroban_sdk::{
@@ -153,7 +155,7 @@ impl QuantaGuard {
             guardian(&p, by)?;
         }
         let mut s = state(&env, &account)?;
-        let i = input(&env, &account, &p, &s, &call, all_signed(), false)?;
+        let i = input(&env, &account, &p, &s, &call, all_signed(), false, None)?;
         let Verdict::Wait(_, notice) = kernel::announce(&i.0) else {
             return Err(GuardError::Opaque);
         };
@@ -309,7 +311,9 @@ impl QuantaGuard {
     ) -> Result<(), GuardError> {
         let mut rule = rule(&env, &account, rule_id)?;
         let mut m = rule.mandate.get(0).ok_or(GuardError::MandateEnded)?;
-        if env.crypto().sha256(&secret).to_bytes() != m.tag {
+        // A trap that nobody has touched proves nothing, so it doesn't close.
+        let touched = rule.used.iter().any(|u| u.last != 0);
+        if !touched || mandate::tag(&env, &account, &secret) != m.tag {
             return Err(GuardError::WrongSecret);
         }
         // Once: the secret is public now.
@@ -355,9 +359,14 @@ impl QuantaGuard {
         let now = clock(&env);
         let frozen = !Moment::from(&s.frozen_until).reached(now);
         for b in p.budgets.iter() {
+            let others = read::others(&p, &s, Some(&b.token), now);
             let left = read::window(&p, &s, &b.token)
                 .filter(|_| !frozen)
-                .map_or(0, |w| w.rolled(now, p.day_secs).left());
+                .map_or(0, |w| {
+                    let w = w.rolled(now, p.day_secs);
+                    let line = kernel::line(w.limit, p.trip_percent, others);
+                    w.left().min(line.most.saturating_sub(w.spent)).max(0)
+                });
             out.push_back(Cap {
                 token: b.token,
                 per_day: left,
@@ -378,7 +387,7 @@ impl QuantaGuard {
         let s = state(&env, &account)?;
         let call = read::unwrap(&env, &account, call);
         let announced = matured(&env, &s, &call).is_some();
-        let (i, r) = input(&env, &account, &p, &s, &call, all_signed(), announced)?;
+        let (i, r) = input(&env, &account, &p, &s, &call, all_signed(), announced, None)?;
         let flags = kernel::dangers(&i);
         if r.open_rule {
             return Ok(Preview {
@@ -402,7 +411,8 @@ impl QuantaGuard {
     }
 
     /// The ids of the account's rules that don't carry this guard. Every one of
-    /// them is a door around it.
+    /// them is a door around it. If the account has had so many rules that some
+    /// couldn't be looked at, the last one is [`UNSEEN`].
     pub fn open_rules(env: Env, account: Address) -> Vec<u32> {
         let a = SmartAccountClient::new(&env, &account);
         let me = env.current_contract_address();
@@ -419,6 +429,9 @@ impl QuantaGuard {
                     out.push_back(id);
                 }
             }
+        }
+        if left > 0 {
+            out.push_back(UNSEEN);
         }
         out
     }
@@ -466,14 +479,15 @@ fn install(env: &Env, i: Install, rule: &ContextRule, account: &Address) -> Resu
         return Err(GuardError::InvalidSetup);
     }
     let mut used = Vec::new(env);
-    i.mandate.iter().for_each(|_| {
+    for m in i.mandate.iter() {
         used.push_back(MandateUse {
             spent: nothing(),
             payments: 0,
             total: 0,
             last: 0,
-        })
-    });
+            code: mandate::code(env, &m).ok_or(GuardError::InvalidSetup)?,
+        });
+    }
     put(
         env,
         &key,
@@ -540,13 +554,15 @@ fn enforce(
     if notice.as_ref().is_some_and(|n| n.backed) {
         signed.witness = Some(kernel::flag::ALL);
     }
-    let (mut i, r) = input(env, account, &p, &s, &call, signed, notice.is_some())?;
+    let mandate = rule.mandate.first();
+    let by = mandate.as_ref();
+    let (mut i, r) = input(env, account, &p, &s, &call, signed, notice.is_some(), by)?;
     if let Some((inner, backed)) = r.announces {
         // The guardian's authorization is checked by `announce` itself.
         if backed {
             i.signed.witness = Some(kernel::flag::ALL);
         }
-        let (mut inner, r) = input(env, account, &p, &s, &inner, i.signed, false)?;
+        let (mut inner, r) = input(env, account, &p, &s, &inner, i.signed, false, None)?;
         inner.announced = false;
         if r.open_rule {
             return Err(GuardError::OpenRule);
@@ -564,14 +580,20 @@ fn enforce(
     }
     if agent {
         // The owner named these payees and functions, after a public wait.
-        let token = rule.mandate.first().map(|m| m.token);
+        let token = by.map(|m| m.token.clone());
         i.act = match i.act {
             Act::Pay { amount, .. } if r.token == token => Act::Pay {
                 amount,
                 payee: Payee::Known,
             },
+            // It would spend a budget without anybody counting.
+            Act::Call { .. } if p.budgets.iter().any(|b| b.token == call.contract) => {
+                return Err(GuardError::MandateCall)
+            }
+            Act::Call { stranger: true, .. } => return Err(GuardError::MandatePayee),
             Act::Call { asset, .. } => Act::Call {
                 listed: true,
+                stranger: false,
                 asset,
             },
             _ => return Err(GuardError::MandateCall),
@@ -615,8 +637,20 @@ fn enforce(
         }
         .publish(env);
     }
-    if let (true, Some(payee)) = (e.learns_payee, r.payee) {
-        put(env, &Key::Paid(account.clone(), payee), &());
+    if e.learns {
+        let pays = matches!(i.act, Act::Pay { .. });
+        for who in r.new.iter() {
+            let account = account.clone();
+            let key = if pays {
+                Key::Paid(account, who)
+            } else {
+                Key::Named(account, who)
+            };
+            put(env, &key, &());
+        }
+        if let Some((function, code)) = r.uses {
+            put(env, &Key::Used(account.clone(), function), &code);
+        }
     }
     save(env, account, &s);
     // The rules must not be archived while the account is in use.
@@ -631,6 +665,7 @@ fn enforce(
 }
 
 /// Describes a call to the kernel.
+#[allow(clippy::too_many_arguments)]
 fn input(
     env: &Env,
     account: &Address,
@@ -639,10 +674,12 @@ fn input(
     call: &Call,
     signed: Signed,
     announced: bool,
+    agent: Option<&Mandate>,
 ) -> Result<(Input, read::Read), GuardError> {
-    let r = read::read(env, account, p, call);
+    let r = read::read(env, account, p, call, agent);
+    let now = clock(env);
     let i = Input {
-        now: clock(env),
+        now,
         rules: kernel::Rules {
             known_only: p.known_only,
             verified_only: p.verified_only,
@@ -654,6 +691,7 @@ fn input(
         signed,
         act: r.act,
         window: r.token.as_ref().and_then(|t| read::window(p, s, t)),
+        others: read::others(p, s, r.token.as_ref(), now),
         breaker: Breaker {
             payments: s.payments,
             resets: (&s.resets).into(),

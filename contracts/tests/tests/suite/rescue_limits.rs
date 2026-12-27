@@ -67,8 +67,10 @@ fn a_delay_starts_where_its_band_starts() {
     };
     assert_eq!(wait(10 * BUDGET), DAY / 4);
     assert_eq!(wait(10 * BUDGET + 1), DAY);
-    assert_eq!(wait(FUNDS / 2), DAY);
-    assert_eq!(wait(FUNDS / 2 + 1), 3 * DAY);
+    // More than fifty days' worth is a lot, whatever else there is.
+    assert_eq!(wait(50 * BUDGET), DAY);
+    assert_eq!(wait(50 * BUDGET + 1), 3 * DAY);
+    assert_eq!(wait(FUNDS / 2), 3 * DAY);
     // Another token doesn't count.
     v.queued(v.p(), By::Owner, &v.thief, 10 * BUDGET);
     let other = (By::Owner, v.w.other_token.clone(), v.thief.clone(), 1i128);
@@ -80,6 +82,13 @@ fn a_delay_starts_where_its_band_starts() {
     )
     .unwrap();
     assert_eq!(wait(10 * BUDGET), DAY / 4);
+    // And so is more than half of what there is, when that is less.
+    let rest = 60 * BUDGET;
+    let id = v.queued(v.p(), By::Owner, &v.haven, FUNDS - rest);
+    v.advance(3 * DAY);
+    v.open(id).unwrap();
+    assert_eq!(wait(rest / 2), DAY);
+    assert_eq!(wait(rest / 2 + 1), 3 * DAY);
 }
 
 #[test]

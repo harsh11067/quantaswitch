@@ -288,6 +288,65 @@ pub struct Token {
     pub decimals: u32,
 }
 
+/// What runs at an address.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Program {
+    pub code: [u8; 32],
+    pub ticker: Ticker,
+}
+
+/// What a program calls itself.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Ticker {
+    /// It has no function that says so. No token, then.
+    None,
+    Is(String),
+    /// It has one, but what that says isn't stored where token contracts
+    /// usually keep it. Only running it would tell.
+    Hidden,
+}
+
+/// Does this Wasm module export a function called `symbol`? `None`: it can't be
+/// read. <https://webassembly.github.io/spec/core/binary/modules.html>
+fn says_symbol(wasm: &[u8]) -> Option<bool> {
+    fn number(b: &mut &[u8]) -> Option<usize> {
+        let mut n = 0u64;
+        for shift in (0..35).step_by(7) {
+            let (&x, rest) = b.split_first()?;
+            *b = rest;
+            n |= u64::from(x & 0x7f) << shift;
+            if x & 0x80 == 0 {
+                return usize::try_from(n).ok();
+            }
+        }
+        None
+    }
+    fn take<'a>(b: &mut &'a [u8], n: usize) -> Option<&'a [u8]> {
+        let (a, rest) = b.split_at_checked(n)?;
+        *b = rest;
+        Some(a)
+    }
+    let mut b = wasm.strip_prefix(b"\0asm\x01\0\0\0")?;
+    while !b.is_empty() {
+        let kind = take(&mut b, 1)?[0];
+        let size = number(&mut b)?;
+        let mut section = take(&mut b, size)?;
+        if kind != 7 {
+            continue;
+        }
+        for _ in 0..number(&mut section)? {
+            let n = number(&mut section)?;
+            let name = take(&mut section, n)?;
+            let what = take(&mut section, 1)?[0];
+            number(&mut section)?;
+            if name == b"symbol" && what == 0 {
+                return Some(true);
+            }
+        }
+    }
+    Some(false)
+}
+
 fn storage(e: Option<x::LedgerEntryData>) -> Option<(x::ContractExecutable, Vec<(Val, Val)>)> {
     let Some(x::LedgerEntryData::ContractData(d)) = e else {
         return None;
@@ -389,6 +448,44 @@ impl Chain {
         Ok(self.read(&keys)?.iter().map(|e| e.is_some()).collect())
     }
 
+    /// `None`: there is no program at this address.
+    pub fn program(&self, id: &Address) -> R<Option<Program>> {
+        let Address::Contract(raw) = id else {
+            return Ok(None);
+        };
+        let key = contract_key(raw, x::ScVal::LedgerKeyContractInstance);
+        let Some((code, s)) = storage(self.read(&[key])?.remove(0)) else {
+            return Ok(None);
+        };
+        let kept = ["METADATA", "Metadata", "Meta"].iter().find_map(|k| {
+            match at(&s, k)?.get("symbol")? {
+                Val::String(b) => Some(String::from_utf8_lossy(b).into_owned()),
+                _ => None,
+            }
+        });
+        let (code, says) = match code {
+            x::ContractExecutable::Wasm(h) => {
+                let key = x::LedgerKey::ContractCode(x::LedgerKeyContractCode { hash: h.clone() });
+                let says = match self.read(&[key])?.remove(0) {
+                    Some(x::LedgerEntryData::ContractCode(c)) => says_symbol(&c.code),
+                    // Archived, or not what was asked for.
+                    _ => None,
+                };
+                (h.0, says)
+            }
+            // `token` reads what the network's own contract calls itself.
+            x::ContractExecutable::StellarAsset => ([1; 32], Some(true)),
+            #[allow(unreachable_patterns)]
+            _ => return Err(format!("{id} runs in a way that this program doesn't know")),
+        };
+        let ticker = match (kept, says) {
+            (Some(t), _) => Ticker::Is(t),
+            (None, Some(false)) => Ticker::None,
+            _ => Ticker::Hidden,
+        };
+        Ok(Some(Program { code, ticker }))
+    }
+
     pub fn token(&self, id: &Address) -> R<Option<Token>> {
         let Address::Contract(raw) = id else {
             return Ok(None);
@@ -419,5 +516,43 @@ impl Chain {
             _ => return Ok(None),
         };
         Ok(Some(Token { name, decimals: 7 }))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::says_symbol;
+
+    #[test]
+    fn it_reads_what_a_program_exports() {
+        let built = |name: &str| {
+            let at = format!(
+                "{}/../../target/wasm/{name}.wasm",
+                env!("CARGO_MANIFEST_DIR")
+            );
+            std::fs::read(at).unwrap_or_else(|e| panic!("{name}: {e}. Run contracts:build"))
+        };
+        assert_eq!(says_symbol(&built("outcome")), Some(false));
+        assert_eq!(says_symbol(&built("quanta_vault")), Some(false));
+        // Written by hand: one function, exported as `symbol`, then as `symbox`.
+        let module = |name: &[u8; 6], kind: u8| {
+            let mut b = b"\0asm\x01\0\0\0".to_vec();
+            b.extend([1, 4, 1, 0x60, 0, 0, 3, 2, 1, 0, 7, 10, 1, 6]);
+            b.extend(name);
+            b.extend([kind, 0, 10, 4, 1, 2, 0, 0x0b]);
+            b
+        };
+        assert_eq!(says_symbol(&module(b"symbol", 0)), Some(true));
+        assert_eq!(says_symbol(&module(b"symbox", 0)), Some(false));
+        // A memory of that name is no function.
+        assert_eq!(says_symbol(&module(b"symbol", 2)), Some(false));
+        // Cut off anywhere, or something else altogether: no answer, no panic.
+        let whole = module(b"symbol", 0);
+        for n in 0..24 {
+            assert_ne!(says_symbol(&whole[..n]), Some(true), "{n}");
+        }
+        assert_eq!(says_symbol(&whole[..22]), None);
+        assert_eq!(says_symbol(b"#!/bin/sh"), None);
+        assert_eq!(says_symbol(&[]), None);
     }
 }

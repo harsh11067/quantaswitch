@@ -2,6 +2,7 @@
 //! so a stolen key of any kind takes at most what is left of today's budget.
 
 use crate::{
+    shield,
     state::{self, Budget, Config},
     QuantaError, MAX_BUDGETS,
 };
@@ -108,13 +109,19 @@ pub fn set(env: &Env, cfg: &Config, cap: &Cap) -> Result<(), QuantaError> {
     Ok(())
 }
 
-/// What a stolen key can take right now, per token.
+/// What a stolen key can take right now, per token. With a breaker, all tokens
+/// share one line, so it can't take all of this together.
 pub fn at_risk(env: &Env, cfg: &Config) -> Vec<Cap> {
     let mut out = Vec::new(env);
-    for mut b in state::budgets(env).iter() {
+    let list = state::budgets(env);
+    let percent = state::shield(env).map_or(0, |s| s.trip_percent);
+    let all = shield::used(env, &list);
+    for mut b in list.iter() {
         roll(env, cfg, &mut b);
+        let others = all.saturating_sub(policy_kernel::used(b.spent, b.per_day));
+        let line = policy_kernel::line(b.per_day, percent, others);
         out.push_back(Cap {
-            per_day: left(&b),
+            per_day: left(&b).min(line.most.saturating_sub(b.spent)).max(0),
             token: b.token,
         });
     }

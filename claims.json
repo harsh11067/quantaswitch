@@ -1,0 +1,74 @@
+[
+  {
+    "claim": "A thief with every owner key of a guarded account can't pay anybody new before it has been public for a day, and never more than the budget to people the owner already pays.",
+    "limit": "After that day they can, if no guardian says no.",
+    "tests": ["value::a_thief_with_every_key_has_nothing_before_the_day_is_over", "guard::a_first_payment_is_public_for_a_day_and_happens_once", "guard::all_keys_and_all_rules_share_one_budget", "guard::burning_and_taking_are_paying", "guard::execute_is_no_way_around"],
+    "rows": ["G3", "G3a", "G3b", "G6d"]
+  },
+  {
+    "claim": "The same holds for contracts: one the account uses can't be told to pay somebody new, wherever that name stands in the call.",
+    "limit": "It may pay people the account knows, any amount that it holds for the account. A number that stands for somebody isn't noticed.",
+    "tests": ["value::a_listed_bank_pays_no_stranger_at_once", "value::no_way_of_naming_a_stranger_gets_by", "value::a_function_that_was_never_used_waits", "value::a_listed_contract_with_other_code_waits_again", "value::a_known_bank_pays_no_stranger_at_once"],
+    "rows": ["G9", "G9d", "T5"]
+  },
+  {
+    "claim": "Nobody takes the guard off quietly, and no rule without it can be added.",
+    "limit": "Rules that were there before the guard are named, not closed.",
+    "tests": ["guard::the_guard_cannot_be_removed_by_calling_it", "guard::no_new_rule_without_the_guard", "guard::changes_of_the_account_wait_a_week", "guard::stricter_works_at_once_and_looser_waits"],
+    "rows": ["G3c", "G3d", "G3e"]
+  },
+  {
+    "claim": "A guardian can stop a theft, and can't steal.",
+    "limit": "Somebody has to look within the day.",
+    "tests": ["guard::one_guardian_stops_a_theft_and_cannot_steal", "guard::the_owner_throws_a_stolen_key_out_while_the_thief_objects"],
+    "rows": ["G5a", "G6a", "G6b"]
+  },
+  {
+    "claim": "An agent that was talked into something does no more than its mandate says.",
+    "limit": "It can waste the mandate.",
+    "tests": ["guard::an_agent_has_a_purpose_and_nothing_else", "value::an_agent_names_nobody_outside_its_mandate", "value::an_agent_gets_no_other_function_of_its_money", "shield_invariants::a_stolen_mandate_only_does_its_job"],
+    "rows": ["G7c", "G7d", "G7e", "G8a"]
+  },
+  {
+    "claim": "An asset that takes the name of a verified one is refused, whatever has been signed.",
+    "limit": "The passport is as honest as its attesters. In our demos they are ours.",
+    "tests": ["value::a_token_that_only_says_it_is_usdc", "guard::deals_with_fake_assets_are_refused", "passport::one_attester_cannot_cover_for_a_fake", "passport::a_protected_ticker_exposes_every_other_one"],
+    "rows": ["G4"]
+  },
+  {
+    "claim": "No single key moves money out of a shared vault, and cutting a payment into pieces doesn't help.",
+    "limit": "Enough stolen keys are enough, if nobody says no in time.",
+    "tests": ["value::a_thief_with_every_key_gets_no_plan_through", "value::a_vault_asks_its_admins_about_names_and_first_calls", "vault::no_payment_without_what_it_needs", "vault::pieces_need_what_the_whole_needs", "vault::a_plan_cannot_hide_a_payment"],
+    "rows": ["T2", "T2a", "T3", "T4", "T5c", "T6"]
+  },
+  {
+    "claim": "All tokens together stay within one breaker line.",
+    "limit": "The payment that reaches it still goes through.",
+    "tests": ["value::a_breaker_at_80_lets_80_leave", "value::all_tokens_have_one_line", "shield_invariants::the_breaker_bounds_the_damage"],
+    "rows": []
+  },
+  {
+    "claim": "In two-key mode a single stolen key takes nothing, even if nobody is watching.",
+    "limit": "The ML-DSA key still pays from the instant budget.",
+    "tests": ["rescue_invariants::no_sequence_of_moves_makes_two_keys_out_of_one", "two_keys::one_key_cannot_pretend_to_be_two", "value::one_quantum_key_calls_nothing_by_itself"],
+    "rows": ["58a", "58c", "58d", "59a"]
+  },
+  {
+    "claim": "A signed plan ends as signed or it hasn't happened.",
+    "limit": "A bound says what may leave. Whether the deal is good is up to you.",
+    "tests": ["shield_invariants::a_plan_does_what_was_signed_or_nothing", "shield::a_contract_that_turns_crooked_after_the_simulation_gets_nothing", "value::a_share_is_worth_something_too", "vault::a_plan_is_held_to_its_balances"],
+    "rows": ["G9e", "T5c"]
+  },
+  {
+    "claim": "A canary trips only for a valid signature by a key that nobody knows.",
+    "limit": "An attacker who stays silent doesn't trip it.",
+    "tests": ["canary::garbage_signature_does_nothing", "canary::signature_is_bound_to_one_canary_and_one_network", "canary::nums_key_is_a_usable_target", "canary::copied_signature_is_useless_to_a_front_runner"],
+    "rows": []
+  },
+  {
+    "claim": "The Lifeboat brings money only to the haven that its owner has signed for.",
+    "limit": "It is a race against the attacker.",
+    "tests": ["lifeboat::a_stranger_saves_a_sleeping_owner_after_the_trip", "lifeboat::nobody_boards_or_leaves_for_the_owner", "lifeboat::distress_needs_real_crew_who_really_sign"],
+    "rows": ["64", "65b"]
+  }
+]

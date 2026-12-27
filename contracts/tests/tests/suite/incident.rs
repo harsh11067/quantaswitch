@@ -32,8 +32,10 @@ fn only_a_cold_key_can_dispute() {
     let args = (v.acct.clone(), report(&v)).into_val(&v.env);
     // The thief holds the Ed25519 key, and mustn't get to speak.
     assert!(v.call(v.c(), &id, "file", args).is_err());
-    let args = (v.acct.clone(), report(&v)).into_val(&v.env);
-    v.call(v.p(), &id, "file", args).unwrap();
+    let args: soroban_sdk::Vec<soroban_sdk::Val> = (v.acct.clone(), report(&v)).into_val(&v.env);
+    // Nor does the ML-DSA key alone say anything to other contracts.
+    assert!(v.call(v.p(), &id, "file", args.clone()).is_err());
+    v.call(v.cp(), &id, "file", args).unwrap();
     let tx = BytesN::from_array(&v.env, &[4; 32]);
     assert_eq!(r.disputed(&tx, &v.acct), vec![&v.env, 1]);
     assert_eq!(r.disputed(&tx, &v.thief).len(), 0);
@@ -42,7 +44,7 @@ fn only_a_cold_key_can_dispute() {
     assert!(v
         .call(v.c(), &id, "withdraw", (1u64,).into_val(&v.env))
         .is_err());
-    v.call(v.p(), &id, "withdraw", (1u64,).into_val(&v.env))
+    v.call(v.cp(), &id, "withdraw", (1u64,).into_val(&v.env))
         .unwrap();
     assert_eq!(r.incident(&1).unwrap().status, IncidentStatus::Withdrawn);
 }

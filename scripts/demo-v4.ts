@@ -13,7 +13,7 @@ import { Address, Asset, Keypair, Operation, TransactionBuilder, nativeToScVal, 
 import { type AuthorizedCall, type OzSigner, PqKey, type QuantaSwitch, type TxResult, createContract, fromHex, invocation, landRefusal, ozEd25519, ozMlDsa, ozSignerScVal, sendAndWait, toHex, transferArgs } from "../packages/sdk/src/index.ts";
 import {
   type By, type ChainMoment, FLAG, type Footprint, type GuardCall, type GuardMandate, GuardedAccount, type Keys, type Perimeter, ROLE, Vault, type VaultPolicy, type What, type Will,
-  ModuleRegistry, OUTCOME_ERRORS, balanceOf, callScVal, createGuarded, foldTicker, footprintOf, guardSpecs, landGuardRefusal, outcomeArgs, ozWitness, paidKey, paymentCall, stageOf, vaultKeys,
+  ModuleRegistry, OUTCOME_ERRORS, balanceOf, callScVal, createGuarded, dealKeys, foldTicker, footprintOf, guardSpecs, landGuardRefusal, outcomeArgs, ozWitness, paymentCall, stageOf, trapTag, vaultKeys,
 } from "../packages/guard/src/index.ts";
 import { PASSPHRASE, XLM, explorer, freshClient, loadDeployments, loadV2, loadV4, server } from "./lib.ts";
 
@@ -133,7 +133,7 @@ async function guard() {
     a.authorize(a.id, "execute", executeArgs(v4.guard, "announce", [Address.fromString(a.id).toScVal(), callScVal(pay(shop.publicKey(), XLM)), xdr.ScVal.scvVoid()]), seen(FLAG.newPayee)).then((c) => footprintOf(qs, c)),
   ]);
   const refused = async (id: string, name: string, error: string, call: AuthorizedCall | Promise<AuthorizedCall>, at: Footprint = plain, touches: string[] = [], payees: string[] = [], reads: xdr.LedgerKey[] = []) => {
-    const r = await landGuardRefusal(qs, payer, await call, error, at, { touches: [a.id, a.guard, v4.passport, v4.witness, v4.modules, ...touches], reads: [...payees.map((p) => paidKey(a.guard, a.id, p)), ...reads] });
+    const r = await landGuardRefusal(qs, payer, await call, error, at, { touches: [a.id, a.guard, v4.passport, v4.witness, v4.modules, ...touches], reads: [...dealKeys(a.guard, a.id, { who: payees }), ...reads] });
     add({ id, name, expect: "fail", error: r.error, tx: r.hash, explorer: explorer(r.hash) });
   };
   const signed = (c: GuardCall, by: Keys = all) => a.authorize(c.contract, c.func, c.args, by);
@@ -163,7 +163,7 @@ async function guard() {
   const fake = await fakeDollar(qs, payer, marketId);
   contracts.example_fake_usdc = fake;
   const bargain = { contract: marketId, func: "swap", args: [a.id, token, fake].map((x) => Address.fromString(x).toScVal()).concat(nativeToScVal(G(5n), { type: "i128" })) };
-  await refused("G4", "a good price for something that only calls itself USDC", "FakeAsset", signed(bargain), plain, [fake, marketId], [], tickerKeys([a.id, token, fake, marketId]));
+  await refused("G4", "a good price for something that only calls itself USDC", "FakeAsset", signed(bargain), plain, [fake, marketId], [token, fake], [...tickerKeys([a.id, token, fake, marketId]), ...dealKeys(a.guard, a.id, { uses: [[marketId, "swap"]] })]);
 
   // Saying it first.
   const rent = pay(shop.publicKey(), G(300n));
@@ -185,7 +185,7 @@ async function guard() {
   const agent: OzSigner = ozEd25519(d.oz_ed25519_verifier, agentKey);
   const secret = new Uint8Array(randomBytes(32));
   const sha = (b: Uint8Array | string) => new Uint8Array(createHash("sha256").update(b).digest());
-  const mandate: GuardMandate = { token, per_call: G(2n), per_day: G(5n), payees: [shop.publicKey()], functions: [], until: BigInt(Math.floor(Date.now() / 1000) + 3_600), purpose: sha("Buy API calls from the shop, at most 2 XLM each"), tag: sha(secret) };
+  const mandate: GuardMandate = { token, per_call: G(2n), per_day: G(5n), payees: [shop.publicKey()], functions: [], until: BigInt(Math.floor(Date.now() / 1000) + 3_600), purpose: sha("Buy API calls from the shop, at most 2 XLM each"), tag: trapTag(a.id, secret) };
   const hire = a.hireCall("shopping agent", agent, mandate);
   ok("G7", "the owner announces a rule for an agent: 2 XLM a call, 5 a day, one shop", await a.announce(hire, all, { address: g1.publicKey(), signer: g1 }));
   await until((await a.state())!.notices[0]!.ready);
@@ -209,16 +209,32 @@ async function guard() {
   await qs.transfer(token, payer.publicKey(), trader.id, G(200n), payer);
   await qs.transfer(token, payer.publicKey(), marketId, G(200n), payer);
   const swap: GuardCall = { contract: marketId, func: "swap", args: [Address.fromString(trader.id).toScVal(), Address.fromString(token).toScVal(), Address.fromString(token).toScVal(), nativeToScVal(G(5n), { type: "i128" })] };
+  const theirs = (id: string, name: string, error: string, call: AuthorizedCall, at: Footprint, touches: string[], who: string[], uses: [string, string][]) =>
+    landGuardRefusal(qs, payer, call, error, at, { touches: [trader.id, v4.guard, v4.passport, ...touches], reads: [...tickerKeys([token, marketId, ...who]), ...dealKeys(v4.guard, trader.id, { who: [token, marketId, ...who], uses })] })
+      .then((r) => add({ id, name, expect: "fail", error: r.error, tx: r.hash, explorer: explorer(r.hash) }));
+  const pays = await footprintOf(qs, await trader.authorize(token, "transfer", transferArgs(trader.id, marketId, XLM), key));
+  // Being on the list isn't enough. What a function does is seen the first time it is used, in public.
+  await theirs("G9", "the market is on the owner's list, but nobody has seen this account use it", "UnknownContract", await trader.authorizeRefused(marketId, "swap", swap.args, key), pays, [marketId], [], [[marketId, "swap"]]);
   const deadline = () => BigInt(Math.floor(Date.now() / 1000) + 300);
   const bound = [{ asset: token, min_change: 0n }];
   const run = () => trader.authorize(v4.outcome, "run", outcomeArgs(trader.id, [swap], bound, deadline()), key);
-  ok("G9", "a deal, signed for its outcome: nothing may be missing afterwards", await qs.submitter.submit(await run()));
+  // The same deal, said a day before. Its deadline has to outlive the day.
+  const later = outcomeArgs(trader.id, [swap], bound, deadline());
+  const first: GuardCall = { contract: v4.outcome, func: "run", args: later };
+  await trader.announce(first, key);
+  ok("G9a", "so the owner announces the deal, and what it does with the market", await trader.announce(swap, key));
+  await until((await trader.state())!.notices.at(-1)!.ready);
+  ok("G9b", "after a public day it goes through. From now on the account knows this market", await trader.carryOut(first, key));
+  ok("G9c", "the next deal needs no wait. It is signed for its outcome: nothing may be missing afterwards", await qs.submitter.submit(await run()));
+  // What the review of 27 December found: the market may pay whoever the call names.
+  const names = swap.args.with(2, Address.fromString(thief.publicKey()).toScVal());
+  await theirs("G9d", "a thief with every key has the known market name the thief", "NewPayee", await trader.authorizeRefused(marketId, "swap", names, key), pays, [marketId], [thief.publicKey()], [[marketId, "swap"]]);
   const honest = await run();
   const at = await footprintOf(qs, honest);
   await qs.invoke(marketId, "turn", [xdr.ScVal.scvU32(1)], {}, new Map());
-  const names = (code: number, id?: string) => (id === v4.outcome ? OUTCOME_ERRORS.get(code) : undefined);
-  const broken = await landGuardRefusal(qs, payer, { ...honest, names }, "Broken", at, { touches: [marketId, v4.outcome] });
-  add({ id: "G9a", name: "the market turns crooked between signing and landing", expect: "fail", error: broken.error, tx: broken.hash, explorer: explorer(broken.hash) });
+  const ofOutcome = (code: number, id?: string) => (id === v4.outcome ? OUTCOME_ERRORS.get(code) : undefined);
+  const broken = await landGuardRefusal(qs, payer, { ...honest, names: ofOutcome }, "Broken", at, { touches: [marketId, v4.outcome] });
+  add({ id: "G9e", name: "the market turns crooked between signing and landing", expect: "fail", error: broken.error, tx: broken.hash, explorer: explorer(broken.hash) });
 
   const [p, risk, held] = await Promise.all([a.perimeter(), a.atRisk(), balanceOf(qs, token, a.id)]);
   const stage = stageOf({ perimeter: p, openRules: await a.openRules(), owners: { count: 2, threshold: 2, quantumSafe: 1 }, balances: { [token]: held }, atRisk: risk });
@@ -238,7 +254,7 @@ async function vaultOf(policy: VaultPolicy, funds: bigint, people: Record<string
   const refused = async (id: string, name: string, error: string, call: AuthorizedCall, touches: string[] = []) => {
     const { next_id, estates } = await vault.state();
     const all = Object.values(people).map((k) => k.publicKey());
-    const keys = vaultKeys(vault.id, { intents: Array.from({ length: Number(next_id) }, (_, i) => BigInt(i)), paid: [...all, ...touches], accounts: all, tokens: [token], released: Array.from({ length: estates + 1 }, (_, i) => [i, token] as [number, string]) });
+    const keys = vaultKeys(vault.id, { intents: Array.from({ length: Number(next_id) }, (_, i) => BigInt(i)), paid: [...all, token, ...touches], uses: [...touches.map((t) => [t, "swap"] as [string, string]), [token, "transfer"]], accounts: all, tokens: [token], released: Array.from({ length: estates + 1 }, (_, i) => [i, token] as [number, string]) });
     const r = await landRefusal(server, PASSPHRASE, payer, call, { touches: [vault.id, token, ...touches], keys, expect: error });
     add({ id, name, expect: "fail", error: r.error, tx: r.hash, explorer: explorer(r.hash) });
   };
@@ -283,6 +299,17 @@ async function treasury() {
   ok("T1", "a vault for six people: no key alone can move anything", tx);
   const pay = (to: Keypair, n: bigint): What => ({ tag: "Pay", values: [{ token, to: who(to), amount: G(n) }] });
 
+  // A listed contract is still a stranger until somebody has seen what it does.
+  await qs.transfer(token, payer.publicKey(), market, G(100n), payer);
+  const deal = (n: bigint): What => ({
+    tag: "Run",
+    values: [{ calls: [{ contract: market, func: "swap", args: [Address.fromString(v.id).toScVal(), Address.fromString(token).toScVal(), Address.fromString(token).toScVal(), nativeToScVal(G(n), { type: "i128" })], grants: [{ contract: token, func: "transfer", args: transferArgs(v.id, market, G(n)), grants: [] }] }], bounds: [{ asset: token, min_change: 0n }] }],
+  });
+  const { id: once } = await v.propose(by(anna), deal(1n));
+  for (const k of [ben, cleo]) await v.approve(by(k), once);
+  await v.attest(by(vera), once, (await v.needs(once)).flags);
+  await refused("T5", "the market is on the list, and two admins and the verifier agree. The first deal waits all the same", "TooEarly", bare("run", { id: once }), [market]);
+
   const { id: rent } = await v.propose(by(anna), pay(bob, 50n));
   await refused("T2", "one person starts a payment, and tries to make it alone", "Signers", bare("run", { id: rent }));
   await refused("T2a", "they approve their own payment", "OwnIntent", await early("approve", { by: who(anna), id: rent }, anna));
@@ -309,18 +336,15 @@ async function treasury() {
   await refused("T4d", "the thief tries again", "NoSuchIntent", bare("run", { id: theft }));
 
   // How it ends.
-  await qs.transfer(token, payer.publicKey(), market, G(100n), payer);
-  const deal = (n: bigint): What => ({
-    tag: "Run",
-    values: [{ calls: [{ contract: market, func: "swap", args: [Address.fromString(v.id).toScVal(), Address.fromString(token).toScVal(), Address.fromString(token).toScVal(), nativeToScVal(G(n), { type: "i128" })], grants: [{ contract: token, func: "transfer", args: transferArgs(v.id, market, G(n)), grants: [] }] }], bounds: [{ asset: token, min_change: 0n }] }],
-  });
+  await until((await v.needs(once)).ready);
+  ok("T5a", "after two public days the vault knows this market", await v.run(once));
   const { id: swap } = await v.propose(by(anna), deal(5n));
   const { id: swap2 } = await v.propose(by(anna), deal(5n));
   for (const id of [swap, swap2]) await v.approve(by(ben), id);
-  ok("T5", "the vault trades with a contract, only if nothing is missing afterwards", await v.run(swap));
+  ok("T5b", "the next deal needs no wait. It counts only if nothing is missing afterwards", await v.run(swap));
   const good = await qs.prepare(v.id, "run", guardSpecs.vault.funcArgsToScVals("run", { id: swap2 }), v.names);
   await qs.invoke(market, "turn", [xdr.ScVal.scvU32(1)], {}, new Map());
-  await refused("T5a", "the market turns crooked after everybody has approved", "Broken", { func: good.func, auth: [], recorded: good.recorded, names: v.names }, [market]);
+  await refused("T5c", "the market turns crooked after everybody has approved", "Broken", { func: good.func, auth: [], recorded: good.recorded, names: v.names }, [market]);
 
   // Changing the rules is the most dangerous thing of all.
   const coup: What = { tag: "Policy", values: [{ ...policy, members: [{ who: who(thief), roles: 7 }, { who: who(ben), roles: 7 }], admin_approvals: 1, tiers: [], verify: 0 }] };

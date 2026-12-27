@@ -1,5 +1,6 @@
 import { Address, Contract, type rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { toHex } from "./bytes.ts";
+import { functionMark, nameMark } from "./names.ts";
 
 export const PHASES = ["Classical", "Armed", "Hybrid", "PostQuantum"] as const;
 
@@ -96,16 +97,19 @@ export interface RescueEntries {
   numbers?: [address: string, number: bigint][];
   plans?: bigint[];
   mandates?: number[];
+  /** Functions it may have called before. */
+  uses?: [contract: string, func: string][];
 }
 
 /** Where a v2 account keeps its queue, its pending changes, and what else is named. */
-export function rescueKeys(id: string, { paid = [], numbers = [], plans = [], mandates = [] }: RescueEntries = {}): xdr.LedgerKey[] {
+export function rescueKeys(id: string, { paid = [], numbers = [], plans = [], mandates = [], uses = [] }: RescueEntries = {}): xdr.LedgerKey[] {
   const sym = xdr.ScVal.scvSymbol;
   const who = (a: string) => Address.fromString(a).toScVal();
   return [
     [sym("Queue")],
     [sym("Pending")],
-    ...paid.map((a) => [sym("Paid"), who(a)]),
+    ...paid.flatMap((a) => [[sym("Paid"), who(a)], [sym("Named"), xdr.ScVal.scvBytes(nameMark(a))]]),
+    ...uses.map(([contract, func]) => [sym("Used"), xdr.ScVal.scvBytes(functionMark(contract, func))]),
     ...numbers.map(([a, n]) => [sym("PaidId"), who(a), xdr.ScVal.scvU64(n)]),
     ...plans.map((n) => [sym("Plan"), xdr.ScVal.scvU64(n)]),
     ...mandates.map((n) => [sym("Mandate"), xdr.ScVal.scvU32(n)]),

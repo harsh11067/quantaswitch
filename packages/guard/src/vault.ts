@@ -1,5 +1,5 @@
 /** Client for `quanta-vault`: an account of several people. */
-import { type AuthorizedCall, type ErrorNames, type ForeignSigner, type QuantaSwitch, type Signer, type TxResult, createContract } from "@quantaswitch/sdk";
+import { type AuthorizedCall, type ErrorNames, type ForeignSigner, type QuantaSwitch, type Signer, type TxResult, createContract, functionMark, nameMark } from "@quantaswitch/sdk";
 import { Address, type Keypair, scValToNative, xdr } from "@stellar/stellar-sdk";
 import type { ChainMoment } from "./guard.ts";
 import { VAULT_ERRORS, ask, guardSpecs, maybe } from "./specs.ts";
@@ -71,14 +71,15 @@ export interface VaultState {
 export interface Released { total: bigint; owed: { who: string; amount: bigint }[] }
 
 /** Ledger entries a vault looks at before it refuses, for showing the refusal on chain. */
-export function vaultKeys(vault: string, o: { intents?: bigint[]; paid?: string[]; accounts?: string[]; released?: [number, string][]; tokens?: string[] } = {}): xdr.LedgerKey[] {
+export function vaultKeys(vault: string, o: { intents?: bigint[]; paid?: string[]; accounts?: string[]; released?: [number, string][]; tokens?: string[]; uses?: [contract: string, func: string][] } = {}): xdr.LedgerKey[] {
   const { ScVal, LedgerKey } = xdr;
   const addr = (a: string) => Address.fromString(a).toScVal();
   const data = (contract: string, key: xdr.ScVal) => LedgerKey.contractData(new xdr.LedgerKeyContractData({ contract: Address.fromString(contract).toScAddress(), key, durability: xdr.ContractDataDurability.persistent }));
   const own = (name: string, ...rest: xdr.ScVal[]) => data(vault, ScVal.scvVec([ScVal.scvSymbol(name), ...rest]));
   return [
     ...(o.intents ?? []).map((id) => own("Intent", ScVal.scvU64(id))),
-    ...(o.paid ?? []).map((a) => own("Paid", addr(a))),
+    ...(o.paid ?? []).flatMap((a) => [own("Paid", addr(a)), own("Named", ScVal.scvBytes(nameMark(a)))]),
+    ...(o.uses ?? []).map(([contract, func]) => own("Used", ScVal.scvBytes(functionMark(contract, func)))),
     ...(o.released ?? []).map(([n, token]) => own("Released", ScVal.scvU32(n), addr(token))),
     ...(o.tokens ?? []).map((t) => data(t, ScVal.scvVec([ScVal.scvSymbol("Balance"), addr(vault)]))),
     ...(o.accounts ?? []).map((a) => {
@@ -95,6 +96,10 @@ export interface By { who: string; signer?: Signer | ForeignSigner | Keypair }
 const spec = guardSpecs.vault;
 export const vaultArgs = (policy: VaultPolicy) => spec.funcArgsToScVals("__constructor", { policy });
 export const NO_NOTE = new Uint8Array(32);
+
+/** When an intent runs out, as the contract counts it. */
+export const openUntil = (p: Pick<VaultPolicy, "admin_hours" | "day_secs">, i: Pick<Intent, "at">): bigint =>
+  i.at.secs + BigInt(Math.max(14, Math.floor(p.admin_hours / 24) + 7)) * p.day_secs;
 
 export class Vault {
   readonly qs: QuantaSwitch;
@@ -118,6 +123,13 @@ export class Vault {
   state = () => this.#ask<VaultState>("state");
   intent = async (id: bigint) => maybe(await this.#ask<Intent | null>("intent", { id }));
   needs = (id: bigint) => this.#ask<Needs>("needs", { id });
+  /** What an intent still needs, or nothing if it has run out. The contract keeps it on record, but answers no more questions about it. */
+  async stillOpen(id: bigint): Promise<Needs | undefined> {
+    return this.needs(id).catch((e: unknown) => {
+      if ((e as { code?: string }).code === "Expired") return undefined;
+      throw e;
+    });
+  }
   lastSeen = () => this.#ask<bigint>("last_seen");
   released = async (token: string) => maybe(await this.#ask<Released | null>("released", { token }));
   /** The newest intents first. Old ones stay readable for auditors. */
@@ -126,6 +138,24 @@ export class Vault {
     const ids = Array.from({ length: Math.min(count, Number(next_id)) }, (_, i) => next_id - 1n - BigInt(i));
     const all = await Promise.all(ids.map(async (id) => ({ id, i: await this.intent(id) })));
     return all.flatMap(({ id, i }) => (i ? [{ ...i, id }] : []));
+  }
+  /**
+   * Every intent that can still go through, however many were started after it.
+   * A stolen key could start a hundred small ones to hide the one that matters.
+   */
+  async open(nowSecs = BigInt(Math.floor(Date.now() / 1000))): Promise<{ id: bigint; intent: Intent; needs: Needs }[]> {
+    const [policy, { next_id }] = await Promise.all([this.policy(), this.state()]);
+    const found: { id: bigint; intent: Intent; needs: Needs }[] = [];
+    for (let next = next_id; next > 0n; ) {
+      const ids = Array.from({ length: Number(next < 20n ? next : 20n) }, (_, i) => next - 1n - BigInt(i));
+      next -= BigInt(ids.length);
+      const part = await Promise.all(ids.map(async (id) => ({ id, intent: await this.intent(id) })));
+      const all = await Promise.all(part.map(async ({ id, intent }) => ({ id, intent, needs: intent?.status === 0 ? await this.stillOpen(id) : undefined })));
+      for (const { id, intent, needs } of all) if (intent && needs) found.push({ id, intent, needs });
+      // Whatever is older than one that ran out has run out as well.
+      if (part.some(({ intent }) => intent && openUntil(policy, intent) < nowSecs - 3_600n)) break;
+    }
+    return found;
   }
 
   prepare(fn: string, args: object, by?: By): Promise<AuthorizedCall> {

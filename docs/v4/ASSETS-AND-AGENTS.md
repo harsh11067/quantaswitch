@@ -15,7 +15,7 @@ Another asset with the same name isn't always a fraud. It is always another asse
 `asset-passport` keeps what several attesters say about an asset. It derives the asset's address from its code and issuer, so nobody can vouch for one and mean another.
 
 - **Verified:** enough attesters vouch for it, all of them say whose it is and mean the same domain, and none warns. The ticker is then protected.
-- **Lookalike:** any other classic asset whose ticker looks the same to a hurried eye, like `U5DC`. Nobody has to find and report it first, and a single attester can't cover for it.
+- **Lookalike:** any other token whose ticker looks the same to a hurried eye, like `U5DC`, or has a letter outside ASCII in it. Nobody has to find and report it first, and a single attester can't cover for it.
 - **Flagged:** enough attesters warn of it.
 - **Unknown:** too few vouch for it, or one of them has a doubt about an asset that was verified.
 
@@ -48,11 +48,13 @@ This needs Node 22.18 or newer. The **Agents** page in the app builds an account
 
 **A tripwire** is a secret that lies next to the agent's key, where only an intruder would look. Whoever shows it to the guard ends the agent and freezes the account. A key that nobody should ever use works as a trap in the same way, and looks like any other on chain.
 
+**An agent's calls** follow the same rules as its payments: only functions that its mandate names, with the code that they had on that day, and only with people and tokens that the mandate names. Whom the owner knows is none of its business.
+
 ## Signed for the outcome
 
 `outcome` works for every Stellar account, also an ordinary `G…` one, and needs no setup. You sign the calls together with bounds: "at most 40 XLM leave, at least 39 USDC arrive". The contract makes the calls and compares your balances. If a bound is broken, nothing has happened, whatever a simulation had shown. It holds nothing, stores nothing and has no owner.
 
-Rows G9 and G9a in [PROOF.md](../PROOF.md) show it with a market that turns crooked between signing and landing.
+Rows G9 to G9e in [PROOF.md](../PROOF.md) show it with a market that turns crooked between signing and landing.
 
 ## What this can't do
 

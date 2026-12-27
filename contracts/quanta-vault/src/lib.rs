@@ -28,7 +28,7 @@ use policy_kernel::{
 };
 use soroban_sdk::{
     contract, contractclient, contractimpl, panic_with_error, token::TokenClient, xdr::ToXdr,
-    Address, BytesN, Env, Vec,
+    Address, BytesN, Env, IntoVal, Val, Vec,
 };
 pub use types::*;
 
@@ -210,8 +210,8 @@ impl QuantaVault {
             What::Pay(x) => {
                 charge(&p, &mut s, &x.token, x.amount, now);
                 save(&env, &s);
-                if e.learns_payee {
-                    remember(&env, &x.to);
+                if e.learns {
+                    remember(&env, &Key::Paid(x.to.clone()), &());
                 }
                 send(&env, &x.token, &x.to, x.amount);
                 changes.push_back(Bound {
@@ -228,7 +228,11 @@ impl QuantaVault {
                     }
                 }
                 save(&env, &s);
-                changes = plan::run(&env, &p, plan)?;
+                let t = plan::check(&env, &p, plan)?;
+                if e.learns {
+                    learn(&env, &t);
+                }
+                changes = plan::run(&env, &p, plan, &t.uses)?;
             }
             What::Policy(new) => {
                 store(&env, &mut s, Some(&p), new);
@@ -523,18 +527,32 @@ fn needs(env: &Env, p: &Policy, s: &State, i: &Intent) -> Result<Judged, VaultEr
         };
         Some(w.rolled(now, day))
     };
+    // What is used of the other tiers today.
+    let others = |token: &Address| {
+        p.tiers
+            .iter()
+            .filter(|t| t.token != *token)
+            .filter_map(|t| window(&t.token))
+            .fold(0u32, |sum, w| {
+                sum.saturating_add(kernel::used(w.spent, w.limit))
+            })
+    };
+    // Beyond the breaker's line it takes the admins, as beyond every tier.
     let level = |token: &Address, amount: i128| -> Option<kernel::Step> {
         let t = p.tiers.iter().find(|t| t.token == *token)?;
-        kernel::step(policy::steps(&t), window(token)?.spent, amount)
+        let w = window(token)?;
+        let line = kernel::line(w.limit, p.trip_percent, others(token));
+        let step = kernel::step(policy::steps(&t), w.spent, amount)?;
+        (w.spent.saturating_add(amount) <= line.most).then_some(step)
     };
     // By default, what only admins can allow.
     let (mut approvals, mut hours, mut admins) = (p.admin_approvals, p.admin_hours, true);
     let mut announced = true;
-    let mut budget = None;
+    let (mut budget, mut used) = (None, 0);
     let act = match &i.what {
         What::Pay(x) => {
             let payee = whom(env, p, &x.to);
-            budget = window(&x.token);
+            (budget, used) = (window(&x.token), others(&x.token));
             if let Some(l) = level(&x.token, x.amount) {
                 let new = payee == Payee::New;
                 (approvals, admins) = (l.approvals, false);
@@ -551,9 +569,22 @@ fn needs(env: &Env, p: &Policy, s: &State, i: &Intent) -> Result<Judged, VaultEr
         What::Run(plan) => {
             let t = plan::check(env, p, plan)?;
             let known = |a: &Address| {
-                p.callable.contains(a)
-                    || p.payees.contains(a)
+                *a == env.current_contract_address()
+                    || p.callable.contains(a)
+                    || whom(env, p, a) != Payee::New
                     || p.tiers.iter().any(|t| t.token == *a)
+                    || has(env, &Key::Named(call_names::mark(env, &a.to_val())))
+            };
+            let stranger = t.opaque
+                || !t.names.who.iter().all(|a| known(&a))
+                || !t.names.marks.iter().all(|m| has(env, &Key::Named(m)));
+            // Listed, and the same code has done it before.
+            let familiar = |g: Grant| {
+                let key = Key::Used(call_names::function(env, &g.contract, &g.func));
+                let before: Option<BytesN<32>> = env.storage().persistent().get(&key);
+                p.callable.contains(&g.contract)
+                    && before.is_some()
+                    && before == call_names::code(env, &g.contract)
             };
             let mut worst = Some((1, 0));
             for b in plan.bounds.iter().filter(|b| b.min_change < 0) {
@@ -564,13 +595,17 @@ fn needs(env: &Env, p: &Policy, s: &State, i: &Intent) -> Result<Judged, VaultEr
             }
             let asset = judge(env, p, plan);
             // More than any level allows is as unknown as an unknown contract.
-            let listed = !t.gives && worst.is_some() && t.contracts.iter().all(|a| known(&a));
-            if let (true, Some((a, h))) = (listed, worst) {
+            let listed = !t.gives && worst.is_some() && t.uses.iter().all(familiar);
+            if let (true, Some((a, h))) = (listed && !stranger, worst) {
                 if asset != Asset::Unknown || !p.verified_only {
                     (approvals, hours, admins, announced) = (a, h, false, false);
                 }
             }
-            Act::Call { listed, asset }
+            Act::Call {
+                listed,
+                stranger,
+                asset,
+            }
         }
         What::Policy(_) => Act::Settings {
             stricter: false,
@@ -610,6 +645,7 @@ fn needs(env: &Env, p: &Policy, s: &State, i: &Intent) -> Result<Judged, VaultEr
         },
         act,
         window: budget,
+        others: used,
         breaker: Breaker {
             payments: s.payments,
             resets: (&s.resets).into(),
@@ -655,7 +691,7 @@ impl Plus for Moment {
 fn whom(env: &Env, p: &Policy, to: &Address) -> Payee {
     if p.haven.as_ref() == Some(to) {
         Payee::Haven
-    } else if p.payees.contains(to) || env.storage().persistent().has(&Key::Paid(to.clone())) {
+    } else if p.payees.contains(to) || has(env, &Key::Paid(to.clone())) {
         Payee::Known
     } else {
         Payee::New
@@ -853,10 +889,29 @@ fn put(env: &Env, id: u64, i: &Intent) {
         .extend_ttl(&key, 90 * DAY, 180 * DAY);
 }
 
-fn remember(env: &Env, to: &Address) {
-    let key = Key::Paid(to.clone());
-    env.storage().persistent().set(&key, &());
+fn has(env: &Env, key: &Key) -> bool {
+    env.storage().persistent().has(key)
+}
+
+fn remember<T: IntoVal<Env, Val>>(env: &Env, key: &Key, v: &T) {
+    env.storage().persistent().set(key, v);
     env.storage()
         .persistent()
-        .extend_ttl(&key, 90 * DAY, 180 * DAY);
+        .extend_ttl(key, 90 * DAY, 180 * DAY);
+}
+
+/// The admins have allowed this plan, so nothing in it is new any more.
+fn learn(env: &Env, t: &plan::Touched) {
+    for a in t.names.who.iter() {
+        remember(env, &Key::Named(call_names::mark(env, &a.to_val())), &());
+    }
+    for m in t.names.marks.iter() {
+        remember(env, &Key::Named(m), &());
+    }
+    for g in t.uses.iter() {
+        if let Some(code) = call_names::code(env, &g.contract) {
+            let key = Key::Used(call_names::function(env, &g.contract, &g.func));
+            remember(env, &key, &code);
+        }
+    }
 }
