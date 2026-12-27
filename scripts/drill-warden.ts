@@ -4,14 +4,20 @@
  * guardians and does nothing during the theft. Meanwhile a family's vault goes
  * quiet, and the tower asks for a sign of life. A "day" of these accounts lasts
  * less than a minute.
+ *
+ *   npm run drill:warden -- --telegram    also sends the alerts to the chat in .env
+ *
+ * ALERTS=<file> keeps the alerts as Telegram would get them, for the video.
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { writeFileSync } from "node:fs";
 import { Keypair } from "@stellar/stellar-sdk";
 import { type ChainMoment, type GuardMandate, type Keys, type Perimeter, ROLE, Vault, type VaultPolicy, balanceOf, createGuarded, dealKeys, footprintOf, landGuardRefusal, paymentCall, trapTag } from "../packages/guard/src/index.ts";
 import { fromHex, ozEd25519, transferArgs } from "../packages/sdk/src/index.ts";
 import { RpcChain } from "../packages/watchtower/src/chain.ts";
-import { type Alert, Warden, Watchtower, digestGuarded } from "../packages/watchtower/src/index.ts";
+import { type Alert, type AlertSink, Warden, Watchtower, digestGuarded } from "../packages/watchtower/src/index.ts";
+import { telegram, telegramHtml } from "../packages/watchtower/src/sinks.ts";
 import { SqliteStore } from "../packages/watchtower/src/store.ts";
 import { RpcWards } from "../packages/watchtower/src/wards.ts";
 import { XLM, explorer, freshClient, loadDeployments, loadV4, server } from "./lib.ts";
@@ -40,7 +46,13 @@ const chain = new RpcChain(tower.qs, tower.payer, d.factory, undefined, undefine
 const wards = new RpcWards(tower.qs, tower.payer, { guard: v4.guard, vaultWasm: v4.wasm.vault, tokens: [token] }, (id) => chain.extendTtl(id));
 const alerts: Alert[] = [];
 const traps: Record<string, Uint8Array[]> = {};
-const watchtower = new Watchtower(chain, store, [async (a) => void alerts.push(a)], { warden: new Warden(wards, store, { lumens: token, traps }) });
+const sinks: AlertSink[] = [async (a) => void alerts.push(a)];
+if (process.argv.includes("--telegram")) {
+  const { TELEGRAM_BOT_TOKEN: bot, TELEGRAM_CHAT_ID: chat } = process.env;
+  assert(bot && chat, "Put a bot's token in .env and run npm run telegram:link first");
+  sinks.push(telegram(bot, chat));
+}
+const watchtower = new Watchtower(chain, store, sinks, { warden: new Warden(wards, store, { lumens: token, traps }) });
 const about = (id: string) => alerts.filter((a) => a.account === id && a.severity !== "info");
 
 const perimeter: Perimeter = {
@@ -116,4 +128,5 @@ const history = store.history(a.id, 0);
 say(`its weekly digest: ${digestGuarded(await wards.guarded(a.id, history), history, await wards.now(), token)}`);
 const left = await balanceOf(qs, token, a.id);
 assert.equal(left, 999n * XLM);
+if (process.env.ALERTS) writeFileSync(process.env.ALERTS, JSON.stringify(alerts.filter((x) => x.account === a.id).map((x) => telegramHtml(x)), null, 2));
 console.log(`\nThe thief had every owner key for the whole time. The account still holds ${left / XLM} of 1,000 XLM. The missing one went to the shop.`);

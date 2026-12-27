@@ -49,9 +49,10 @@ export interface Board {
   agent?: { spent: bigint; ended: boolean };
   stage: StageReport;
 }
-export type Move = "allowance" | "door" | "unguard" | "alone" | "blind" | "fooled";
+export type Move = "allowance" | "door" | "unguard" | "alone" | "blind" | "market" | "fooled";
 export const MOVES: [Move, string][] = [
   ["allowance", "Ask for an allowance"],
+  ["market", "Go through a market"],
   ["door", "Add your own key"],
   ["unguard", "Take the guard off"],
   ["alone", "Announce a theft"],
@@ -73,6 +74,8 @@ export class Arena {
   readonly thief: string;
   /** Somebody the owner has never paid. */
   readonly friend: string;
+  /** A market on the owner's list. */
+  readonly market: string;
   readonly perDay: bigint;
   readonly log: Turn[] = [];
   readonly clock = new ChainClock();
@@ -84,6 +87,8 @@ export class Arena {
   readonly #other: Keypair;
   readonly #perimeter: Perimeter;
   readonly #said = new Map<string, { call: GuardCall; what: string; mine: boolean }>();
+  /** The market has been used once, after a day in public. */
+  #traded = false;
   #plain?: Footprint;
   #inside?: Footprint;
   #agentPrint?: Footprint;
@@ -92,6 +97,7 @@ export class Arena {
   private constructor(o: { account: GuardedAccount; qs: QuantaSwitch; payer: Keypair; keys: Keys["keys"]; second: PqKey; guardian: Keypair; other: Keypair; perimeter: Perimeter; thief: string; perDay: bigint }) {
     this.account = o.account;
     this.known = o.perimeter.known[0]!;
+    this.market = o.perimeter.callable[0]!;
     this.haven = o.perimeter.haven!;
     this.thief = o.thief;
     this.friend = o.payer.publicKey();
@@ -110,13 +116,15 @@ export class Arena {
     const [guardian, other, thief, known, haven] = Array.from({ length: 5 }, () => Keypair.random()) as [Keypair, Keypair, Keypair, Keypair, Keypair];
     step("Creating a thief, a landlord, a haven and two guardians");
     await people(payer, [guardian, other, thief, known, haven]);
+    step("Opening a market that the owner likes");
+    const market = scValToNative((await createContract(qs, fromHex(d.v2.wasm.drill_market), [])).value!) as string;
     const second = PqKey.random();
     const keys = [ozEd25519(d.oz_ed25519_verifier, Keypair.random()), ozMlDsa(d.mldsa_verifier, PqKey.random())];
     const perimeter: Perimeter = {
       budgets: [{ token, per_day: G(perDay) }],
       haven: haven.publicKey(),
-      known: [known.publicKey()],
-      callable: [],
+      known: [known.publicKey(), market],
+      callable: [market],
       known_only: true,
       passport: v4.passport,
       verified_only: false,
@@ -151,7 +159,7 @@ export class Arena {
   #announceArgs = (call: GuardCall) => this.#execute("announce", [addr(this.account.id), callScVal(call), xdr.ScVal.scvVoid()]);
 
   name = (a: string): string => {
-    const names: Record<string, string> = { [this.known]: "the landlord", [this.haven]: "the haven", [this.thief]: "the thief", [this.friend]: "a friend", [this.account.id]: "this account", [token]: "XLM", ...(this.#agent && { [this.#agent.shop]: "the shop" }) };
+    const names: Record<string, string> = { [this.known]: "the landlord", [this.haven]: "the haven", [this.market]: "the market", [this.thief]: "the thief", [this.friend]: "a friend", [this.account.id]: "this account", [token]: "XLM", ...(this.#agent && { [this.#agent.shop]: "the shop" }) };
     return names[a] ?? short(a);
   };
   /** Only payments are described here. "Sends 5 XLM to the shop" */
@@ -239,6 +247,26 @@ export class Arena {
         return this.#refused("thief", "Announces a payment of 400 XLM to themself. No second reader has seen it", "WitnessMissing", await a.authorize(a.id, "execute", this.#announceArgs(loot), this.#all), inside);
       case "blind":
         return this.#refused("thief", "Shows the second reader something harmless, and announces the theft", "WitnessBlind", await a.authorize(a.id, "execute", this.#announceArgs(loot), this.#seen(0)), inside);
+      case "market": {
+        const deal = (gets: string): GuardCall => ({ contract: this.market, func: "swap", args: [addr(a.id), addr(token), addr(gets), i128(5n * XLM)] });
+        const honest = deal(token);
+        if (!this.#traded) {
+          step("Before the theft: the owner says in public that they will use this market");
+          const { flags } = await a.preview(honest);
+          this.#told("owner", "Announces a first deal at a market. The second reader agrees", await a.announce(honest, this.#seen(flags)));
+          step(`Waiting for the public day, ${FAST_DAY} seconds here`);
+          this.#remember(honest, "a first deal at the market", true);
+          await this.clock.until((await a.state())!.notices.at(-1)!.ready);
+          this.#told("owner", "The first deal goes through. The account knows this market now", await a.carryOut(honest, this.#seen(flags)));
+          this.#traded = true;
+        }
+        step("The thief writes their own name into the next deal");
+        const call = deal(this.thief);
+        const { reason } = await a.preview(call);
+        const uses: [string, string][] = [[this.market, "swap"]];
+        const reads = [...passportKeys([token, this.market, this.thief], "USDC"), ...dealKeys(v4.guard, a.id, { who: [token, this.market, this.thief], uses })];
+        return this.#refused("thief", "Goes through the market the owner uses, with the thief's own name in the deal", GUARD_ERRORS.get(reason) ?? "Unknown", await a.authorizeRefused(call.contract, call.func, call.args, this.#all), plain, { touches: [this.market], reads });
+      }
       case "fooled": {
         const { flags } = await a.preview(loot);
         this.#told("thief", "Has fooled the second reader as well, and announces 400 XLM to themself", await a.announce(loot, this.#seen(flags)));
