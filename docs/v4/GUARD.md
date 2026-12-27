@@ -68,10 +68,12 @@ Every mandate has a tag, the hash of a secret. Whoever shows the secret ends the
 
 **The worst asset** of a Call, if the owner has chosen a passport: take every address in the arguments except me, three lists or maps deep. More than eight addresses, or anything deeper, is unknown. The passport calls each of them
 
-1. fine, if it is XLM, or enough attesters vouch for it and none warns
-2. fake, if enough attesters warn, or if nobody has said anything and it is a classic asset whose ticker looks like that of a verified one
-3. unknown, if it is any other classic asset or attesters disagree
-4. fine, if nobody has said anything and it isn't a classic asset. Then the owner's list decides
+1. fine, if it is XLM, or enough attesters vouch for it, all of them for the same issuer's domain, and none warns
+2. fake, if enough attesters warn
+3. unknown, if attesters have said something about it, that isn't enough, and it was verified once or isn't a classic asset
+4. fake, if it is a classic asset whose ticker looks like that of a verified one. A single attester can't change that
+5. unknown, if it is any other classic asset
+6. fine otherwise. It isn't a classic asset and nobody has said anything, so the owner's list decides
 
 **Deploying** a contract is Opaque.
 

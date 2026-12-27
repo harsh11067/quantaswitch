@@ -27,24 +27,26 @@ export async function asset(qs: QuantaSwitch, v4: V4, n: Net, text: string, prin
   const classic = StrKey.isValidContract(text) ? undefined : assetOf(text);
   const look = seen === "other" && classic ? ((await p.taken(classic.getCode())) ? "lookalike" : "unknown") : seen;
   print(`${look.toUpperCase()}  ${CLASS_WORDS[look]}\n  token ${token}`);
-  if (record) print(`  issued for ${record.domain}`);
-  for (const v of record?.votes ?? []) print(`  ${v.opinion === 1 ? "warned" : "vouched"} ${day(v.at)} UTC by ${v.by}${who.includes(v.by) ? "" : " (no attester any more)"}, evidence ${toHex(v.evidence)}`);
+  for (const v of record?.votes ?? []) print(`  ${v.opinion === 1 ? "warned" : "vouched"} ${day(v.at)} UTC${v.opinion === 0 ? ` for ${v.domain}` : ""} by ${v.by}${who.includes(v.by) ? "" : " (no attester any more)"}, evidence ${toHex(v.evidence)}`);
   print(`  It takes ${min} of ${who.length} attesters.`);
   return look !== "lookalike" && look !== "flagged";
 }
 
 /** Looks whether a site names exactly this asset. With an attester's key, it says so on chain. */
-export async function attest(qs: QuantaSwitch, v4: V4, n: Net, text: string, where: string, by?: Keypair, file?: string): Promise<string | undefined> {
+export async function attest(qs: QuantaSwitch, v4: V4, n: Net, text: string, where: string, o: { by?: Keypair; file?: string; issuer?: string } = {}): Promise<string | undefined> {
   const it = assetOf(text);
   if (it.isNative()) throw new Error("XLM needs no attester");
   const e = await gather(it, where, { horizon: n.horizon, passphrase: n.passphrase });
   process.stdout.write(evidenceText(e));
   console.log(`hash ${toHex(evidenceHash(e))}`);
-  if (file) writeFileSync(file, evidenceText(e), { flag: "wx" });
   if (!e.named) throw new Error(`${e.url} doesn't name this asset, so there is nothing to vouch for`);
-  if (!by) return;
-  if (!file) throw new Error("say where to keep the evidence with --out <file>. The chain has only its hash");
-  return (await new Passport(qs, v4.passport).attest({ who: by.publicKey(), signer: by }, it, e.domain, true, evidenceHash(e))).hash;
+  if (!o.by) return;
+  if (!o.file) throw new Error("say where to keep the evidence with --out <file>. The chain has only its hash");
+  const issuer = o.issuer ?? e.domain;
+  const others = (await new Passport(qs, v4.passport).record(it.contractId(n.passphrase)))?.votes.filter((v) => v.by !== o.by!.publicKey() && v.opinion === 0 && v.domain !== issuer) ?? [];
+  if (others.length) throw new Error(`others say it belongs to ${others[0]!.domain}. If you agree, add --issuer ${others[0]!.domain}. If you don't, talk to them first: your vote would suspend the asset`);
+  writeFileSync(o.file, evidenceText(e), { flag: "wx" });
+  return (await new Passport(qs, v4.passport).attest({ who: o.by.publicKey(), signer: o.by }, it, issuer, true, evidenceHash(e))).hash;
 }
 
 /** What a guarded account allows, what is missing, and what is waiting. */

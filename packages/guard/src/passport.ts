@@ -6,8 +6,8 @@ import { PASSPORT_ERRORS, ask, guardSpecs, maybe } from "./specs.ts";
 
 export const CLASS = ["other", "verified", "unknown", "lookalike", "flagged"] as const;
 export type AssetClass = (typeof CLASS)[number];
-export interface PassportVote { by: string; opinion: 0 | 1; evidence: Uint8Array; at: bigint }
-export interface PassportRecord { code: string; domain: string; votes: PassportVote[] }
+export interface PassportVote { by: string; opinion: 0 | 1; domain: string; evidence: Uint8Array; at: bigint }
+export interface PassportRecord { code: string; verified_once: boolean; votes: PassportVote[] }
 
 const spec = guardSpecs.passport;
 
@@ -37,7 +37,7 @@ export class Passport {
     const [who, min] = await ask<[string[], number]>(this.qs, spec, this.id, "attesters", {}, this.names);
     return { who, min };
   }
-  /** `evidence` is the hash of what was looked at, such as the issuer's stellar.toml. */
+  /** `domain` is whose asset it is. Attesters who name different ones don't agree. `evidence` is the hash of what was looked at, such as the issuer's stellar.toml. */
   attest(by: { who: string; signer?: Signer | ForeignSigner | Keypair }, asset: Asset, domain: string, vouch: boolean, evidence: Uint8Array): Promise<TxResult> {
     const args = spec.funcArgsToScVals("attest", { by: by.who, asset: asset.toXDRObject().toXdr(), domain, opinion: vouch ? 0 : 1, evidence });
     return this.qs.invoke(this.id, "attest", args, { signers: by.signer && { [by.who]: by.signer } }, this.names);

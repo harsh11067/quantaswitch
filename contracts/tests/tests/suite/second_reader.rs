@@ -126,6 +126,19 @@ fn town() -> Town {
     let half = asset(env, "HALF", &[5; 32]);
     let disputed = sac(env, &half);
     g.vouch(&half, Opinion::Vouch, 1);
+    // One attester covers for a fake, and two mean different issuers.
+    let copy = asset(env, "USDC", &[6; 32]);
+    let covered = sac(env, &copy);
+    g.vouch(&copy, Opinion::Vouch, 1);
+    let two = asset(env, "TWO", &[7; 32]);
+    let split = sac(env, &two);
+    g.vote(&two, Opinion::Vouch, "one.example", 0..1);
+    g.vote(&two, Opinion::Vouch, "two.example", 1..2);
+    // Verified once, and doubted since.
+    let old = asset(env, "OLD", &[8; 32]);
+    let doubted = sac(env, &old);
+    g.vouch(&old, Opinion::Vouch, 2);
+    g.vouch(&old, Opinion::Warn, 1);
     let xlm = sac(env, &soroban_sdk::Bytes::from_array(env, &[0; 4]));
 
     // Somebody becomes known by an announcement.
@@ -152,6 +165,9 @@ fn town() -> Town {
         &quiet,
         &scam,
         &disputed,
+        &covered,
+        &split,
+        &doubted,
         &xlm,
         &g.w.token,
         &g.w.other_token,

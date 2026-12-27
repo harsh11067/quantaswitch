@@ -466,6 +466,15 @@ pub fn classes(
         .iter()
         .map(|a| vec![name("Record"), Val::Address(a.clone())]);
     let records = chain.stored(passport, keys.collect())?;
+    // Nobody has decided about it, so its name speaks for itself.
+    let ticker = |t: &Token| -> R<Class> {
+        let code = t.name.split(' ').next().unwrap_or("");
+        let key = vec![name("Ticker"), Val::Bytes(fold(code).to_vec())];
+        Ok(match chain.stored(passport, vec![key])?.remove(0) {
+            Some(_) => Class::Fake,
+            None => Class::Unknown,
+        })
+    };
     let mut out = BTreeMap::new();
     for (a, record) in who.iter().zip(records) {
         let token = tokens.get(a);
@@ -473,29 +482,29 @@ pub fn classes(
             Class::Fine
         } else if let Some(r) = record {
             let votes = r.get("votes").and_then(|v| v.vec()).unwrap_or(&[]);
-            let count = |opinion: u32| {
-                votes
-                    .iter()
-                    .filter(|v| {
-                        let fresh = |t: u64| now.secs < t.saturating_add(VOTE_SECS);
-                        v.get("by").is_some_and(|b| attesters.contains(b))
-                            && v.get("at").and_then(|t| t.u64()).is_some_and(fresh)
-                            && v.get("opinion").and_then(|o| o.u32()) == Some(opinion)
-                    })
-                    .count()
-            };
-            match (count(0), count(1)) {
-                (_, no) if no >= min => Class::Fake,
-                (yes, 0) if yes >= min => Class::Fine,
-                _ => Class::Unknown,
+            let fresh = |t: u64| now.secs < t.saturating_add(VOTE_SECS);
+            let (vouch, rest): (Vec<_>, Vec<_>) = votes
+                .iter()
+                .filter(|v| {
+                    v.get("by").is_some_and(|b| attesters.contains(b))
+                        && v.get("at").and_then(|t| t.u64()).is_some_and(fresh)
+                })
+                .partition(|v| v.get("opinion").and_then(|o| o.u32()) == Some(0));
+            let same = vouch
+                .windows(2)
+                .all(|w| w[0].get("domain") == w[1].get("domain"));
+            if rest.len() >= min {
+                Class::Fake
+            } else if rest.is_empty() && same && vouch.len() >= min {
+                Class::Fine
+            } else {
+                match token {
+                    Some(t) if r.get("verified_once") != Some(&Val::Bool(true)) => ticker(t)?,
+                    _ => Class::Unknown,
+                }
             }
         } else if let Some(t) = token {
-            let ticker = t.name.split(' ').next().unwrap_or("");
-            let key = vec![name("Ticker"), Val::Bytes(fold(ticker).to_vec())];
-            match chain.stored(passport, vec![key])?.remove(0) {
-                Some(_) => Class::Fake,
-                None => Class::Unknown,
-            }
+            ticker(t)?
         } else {
             Class::Fine
         };

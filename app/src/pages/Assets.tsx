@@ -29,7 +29,7 @@ export default function Assets({ look, ready }: PageProps) {
         </section>
         <section className="panel">
           <h2>What you still have to believe</h2>
-          <p>The attesters. On testnet both of them are ours, so this passport shows how it works and proves nothing about anybody. The contract lets you name your own.</p>
+          <p>The attesters. On testnet all three are ours, so this passport shows how it works and proves nothing about anybody. The contract lets you name your own.</p>
           <p>A passport says who issued an asset. It doesn't say that the issuer is honest, or that the asset is worth anything.</p>
         </section>
       </div>
@@ -44,7 +44,7 @@ const Stamp = ({ v }: { v: Verdict }) => (
       <p className="goldtext">{v.look === "verified" ? "Verified" : v.look === "lookalike" ? "A lookalike" : v.look === "flagged" ? "Warned about" : "Unknown"}</p>
       <p>{words[v.look]}</p>
       <Id id={v.token} />
-      {v.record?.domain && <p className="small">Named by {v.record.domain}. {v.votes.length} {v.votes.length === 1 ? "attester has" : "attesters have"} looked: {v.votes.map((x) => `${short(x.by)} ${x.warns ? "warns" : "vouches"}`).join(", ")}.</p>}
+      {v.votes.length > 0 && <p className="small">{v.votes.length} {v.votes.length === 1 ? "attester has" : "attesters have"} looked: {v.votes.map((x) => `${short(x.by)} ${x.warns ? "warns" : `says it belongs to ${x.domain}`}`).join(", ")}.</p>}
     </div>
   </div>
 );

@@ -32,8 +32,11 @@ impl T {
         AssetPassportClient::new(&self.env, &self.at)
     }
     fn say(&self, n: usize, a: &Bytes, o: Opinion) -> Address {
+        self.name(n, a, o, "example.org")
+    }
+    fn name(&self, n: usize, a: &Bytes, o: Opinion, domain: &str) -> Address {
         let e = &self.env;
-        let d = String::from_str(e, "example.org");
+        let d = String::from_str(e, domain);
         let h = BytesN::from_array(e, &[7; 32]);
         self.c().attest(&self.who[n], a, &d, &o, &h)
     }
@@ -66,6 +69,63 @@ fn an_asset_is_verified_by_several_and_suspended_by_one() {
     let r = t.c().record(&token).unwrap();
     assert_eq!(r.code, String::from_str(&t.env, "USDC"));
     assert_eq!(r.votes.len(), 2);
+}
+
+#[test]
+fn attesters_have_to_mean_the_same_issuer() {
+    let t = T::new(2);
+    let usdc = asset(&t.env, "USDC", &[1; 32]);
+    let token = sac(&t.env, &usdc);
+    let vouch = |n, domain| t.name(n, &usdc, Opinion::Vouch, domain);
+    vouch(0, "circle.com");
+    vouch(1, "circle.example");
+    assert_eq!(t.c().look(&token), Class::Unknown);
+    // That didn't protect the name either.
+    let fake = sac(&t.env, &asset(&t.env, "USDC", &[2; 32]));
+    assert_eq!(t.c().look(&fake), Class::Unknown);
+    vouch(1, "circle.com");
+    assert_eq!(t.c().look(&token), Class::Verified);
+    assert_eq!(t.c().look(&fake), Class::Lookalike);
+    // A third one can raise a doubt, and can't put another name on the asset.
+    vouch(2, "circle.example");
+    assert_eq!(t.c().look(&token), Class::Unknown);
+    let r = t.c().record(&token).unwrap();
+    let named = |n: u32| r.votes.get_unchecked(n).domain;
+    assert_eq!(named(0), named(1));
+    assert_eq!(named(0), String::from_str(&t.env, "circle.com"));
+    // The domain in a warning is nobody's agreement.
+    t.name(2, &usdc, Opinion::Warn, "circle.com");
+    assert_eq!(t.c().look(&token), Class::Unknown);
+}
+
+#[test]
+fn one_attester_cannot_cover_for_a_fake() {
+    let t = T::new(2);
+    let e = &t.env;
+    let usdc = asset(e, "USDC", &[1; 32]);
+    let token = sac(e, &usdc);
+    t.say(0, &usdc, Opinion::Vouch);
+    t.say(1, &usdc, Opinion::Vouch);
+    let copy = asset(e, "USDC", &[2; 32]);
+    let fake = sac(e, &copy);
+    assert_eq!(t.c().look(&fake), Class::Lookalike);
+    // Neither a single good word nor a record without any vote changes that.
+    t.say(2, &copy, Opinion::Vouch);
+    assert_eq!(t.c().look(&fake), Class::Lookalike);
+    t.say(2, &copy, Opinion::Warn);
+    assert_eq!(t.c().look(&fake), Class::Lookalike);
+    t.c().withdraw(&t.who[2], &fake);
+    assert_eq!(t.c().look(&fake), Class::Lookalike);
+    // What was verified once becomes unknown and never a fake by neglect.
+    t.wait(180 * DAY);
+    assert_eq!(t.c().look(&token), Class::Unknown);
+    assert_eq!(t.c().look(&fake), Class::Lookalike);
+    // A contract of its own has no ticker that could be judged.
+    let (d, h) = (String::from_str(e, ""), BytesN::from_array(e, &[7; 32]));
+    let own = t.at.clone();
+    t.c()
+        .attest_contract(&t.who[0], &own, &d, &Opinion::Vouch, &h);
+    assert_eq!(t.c().look(&own), Class::Unknown);
 }
 
 #[test]

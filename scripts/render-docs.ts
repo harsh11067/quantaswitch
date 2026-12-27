@@ -20,7 +20,7 @@ interface Lab {
   replays: Record<string, Replay>;
 }
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
-const proof = JSON.parse(read("proof.json")) as { generated_at: string; contracts: Record<string, string>; rows: Row[]; v2: { generated_at: string; contracts: Record<string, string>; rows: Row[] }; v4: { generated_at: string; contracts: Record<string, string>; rows: Row[] }; lab: Lab };
+const proof = JSON.parse(read("proof.json")) as { generated_at: string; contracts: Record<string, string>; rows: Row[]; v2: { generated_at: string; contracts: Record<string, string>; rows: Row[] }; v4: { generated_at: string; contracts: Record<string, string>; facts: { guard: { lost_to_a_thief_with_every_owner_key: string } }; rows: Row[] }; lab: Lab };
 const d = JSON.parse(read("deployments.json"));
 
 function fill(path: string, name: string, body: string): void {
@@ -100,6 +100,7 @@ fill(
   [
     "| | |",
     "|---|---|",
+    `| **${n(Number(proof.v4.facts.guard.lost_to_a_thief_with_every_owner_key) / 1e7)} XLM** | is what a thief got from an account with 1,000 XLM behind the guard, although they had every owner key |`,
     `| **${lab.total.replays}** | kinds of theft replayed against two accounts each. Stolen: ${n(lab.total.lost_baseline)} of ${n(lab.total.at_stake)} XLM without the shield, ${n(lab.total.lost_shielded)} with it |`,
     `| **${all.length}** | steps of three demos on testnet. ${all.filter((r) => r.tx).length} have a transaction you can open, the others are refused before they become one |`,
     `| **${all.filter((r) => r.expect !== "ok").length}** | of them are attacks and mistakes, each refused with exactly the expected error |`,

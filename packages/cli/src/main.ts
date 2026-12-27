@@ -44,7 +44,8 @@ const HELP = `quanta: post-quantum accounts for Stellar (testnet)
   guard <C…>                     what an account with the guard allows and lacks
   asset <CODE:G…>                is this the real one? Fails for a fake
   attest <CODE:G…> <domain>      does that site name it? With ATTESTER_SECRET and
-                                 --out <file>, an attester says so on chain
+                                 --out <file>, an attester says so on chain.
+                                 --issuer <domain> if the site isn't the issuer's
 
 Options: --wallet <name> (default "main"), --sponsor <url>`;
 
@@ -60,6 +61,7 @@ const { values: opt, positionals } = parseArgs({
     delay: { type: "string", default: "51840" },
     execute: { type: "boolean", default: false },
     out: { type: "string" },
+    issuer: { type: "string" },
     help: { type: "boolean", short: "h", default: false },
   },
 });
@@ -321,7 +323,7 @@ async function main([cmd, a, b, c]: string[]) {
     case "attest": {
       const secret = process.env.ATTESTER_SECRET;
       const key = secret ? Keypair.fromSecret(secret) : undefined;
-      const hash = await attest(reader(key), d.v4, net, need(a, "<CODE:G…>"), need(b, "<domain>"), key, opt.out);
+      const hash = await attest(reader(key), d.v4, net, need(a, "<CODE:G…>"), need(b, "<domain>"), { by: key, file: opt.out, issuer: opt.issuer });
       if (hash) done("vouched for", { hash } as TxResult);
       return;
     }

@@ -128,70 +128,70 @@ Run of 2026-12-26 09:15 UTC.
 Rows G: an unchanged OpenZeppelin account with our guard, and a thief who has every owner key. Rows T: a team's vault, with up to five stolen keys. Rows L: one person's vault, and their heirs. The accounts run on a fast clock, where a day lasts seconds, so that weeks fit into a demo. Repeat it with `npm run demo:v4`.
 
 <!-- proof-v4:start -->
-Run of 2026-12-26 22:18 UTC.
+Run of 2026-12-27 00:23 UTC.
 
 | # | Step | Outcome on chain | Tx |
 |---|---|---|---|
-| G1 | an unchanged OpenZeppelin account is born with the guard on its first rule | ✅ | [`308e49eb…`](https://stellar.expert/explorer/testnet/tx/308e49eb535ad5d5e3fbb102b709fbf97de1ec451999ac96d1cc1bf69565f622) |
-| G2 | the owner pays 10 XLM to somebody known, at once | ✅ | [`ba33e76d…`](https://stellar.expert/explorer/testnet/tx/ba33e76d556f4a52a2d37b0822bbda9c95b2af6ca904bd76d35c57d6f3187126) |
-| G3 | a thief with BOTH owner keys pays themself | ❌ `NewPayee` | [`0f1befaa…`](https://stellar.expert/explorer/testnet/tx/0f1befaa5fce9fc39352a4aabb9e878e081037775e204ca520f00f3d73e34d10) |
-| G3a | the thief sends more than the daily budget to somebody known | ❌ `OverBudget` | [`45027e34…`](https://stellar.expert/explorer/testnet/tx/45027e3408d519b381e75e5a6cc21866246dbd136563f9103cff069fe896e299) |
-| G3b | the thief asks for an allowance instead of a payment | ❌ `Allowance` | [`17d0a216…`](https://stellar.expert/explorer/testnet/tx/17d0a21637eaa7c1f28613dcf5832386278d57eb8043664c12ea2dd4c952fe6a) |
-| G3c | the thief adds a rule that the guard isn't on | ❌ `OpenRule` | [`1e4480b4…`](https://stellar.expert/explorer/testnet/tx/1e4480b4274c15cb859c8a6ba7a9050a8ca15b71f9c21bc5f53fe1fe0b0de962) |
-| G3d | a signer whose verifier no auditor of this account has read | ❌ `Unattested` | [`5405ce77…`](https://stellar.expert/explorer/testnet/tx/5405ce77c8308113a2f84dee08b66f31cce6c1a703a978c5766a913a980ae559) |
-| G3e | the thief takes the guard off | ❌ `Settings` | [`4830eaeb…`](https://stellar.expert/explorer/testnet/tx/4830eaeb1cca868a37206ed7714256bb8e006d818671cb258586b2b84d985147) |
-| G3f | the thief announces a payment, without the witness | ❌ `WitnessMissing` | [`62328020…`](https://stellar.expert/explorer/testnet/tx/6232802040c06969f71d63fe56062a77b080017a92930e8b473c14e9e935655d) |
-| G3g | the thief lies to the witness about what is signed | ❌ `WitnessBlind` | [`abc5aea2…`](https://stellar.expert/explorer/testnet/tx/abc5aea2065457f0806399fd280066a85290c8959316eabc3cd9a8a5ee7debf4) |
-| G4 | a good price for something that only calls itself USDC | ❌ `FakeAsset` | [`e9630df4…`](https://stellar.expert/explorer/testnet/tx/e9630df4f2625671e3c476841821ff4100d9e1ba9aa83444b8e5b0a3f0456c0e) |
-| G5 | the owner announces 300 XLM to a new payee. A guardian stands behind it | ✅ | [`fc2bfd6c…`](https://stellar.expert/explorer/testnet/tx/fc2bfd6c6dadfd77ee355db102beb30de1263144d93faf620cdf2c4ebcc52480) |
-| G5a | the thief, with both keys, calls it off | ❌ `Backed` | [`98178c5f…`](https://stellar.expert/explorer/testnet/tx/98178c5f6e146c192502730be71bf9b8f30a819a60c39c05718549628cd7826e) |
-| G5b | after a public day the payment goes through, exactly as announced | ✅ | [`afa7105d…`](https://stellar.expert/explorer/testnet/tx/afa7105d6baeb8e62fb8d64c7761030b307d7e284e9ecb445bf1dbf8d06b47d3) |
-| G6 | a thief who has fooled the witness, too, announces 600 XLM to themself | ✅ | [`4f3bb4b1…`](https://stellar.expert/explorer/testnet/tx/4f3bb4b128e6c35906033b1ec1128e9c1e623769bc2c7aa5cb1c1c066f0206fb) |
-| G6a | a guardian presses stop: a day's freeze, and the announcement is gone | ✅ | [`2f28c910…`](https://stellar.expert/explorer/testnet/tx/2f28c9106cf5ba3fd84bae9bba192014fc137a178ce1ceed629be63d9a358260) |
-| G6b | the thief pays somebody known from the frozen account | ❌ `Frozen` | [`dee1472a…`](https://stellar.expert/explorer/testnet/tx/dee1472aec70e26b42db7f309ffa53e9b47612f0dcffab3fe6be22125aefba4a) |
-| G6c | the owner still reaches the haven | ✅ | [`efdef659…`](https://stellar.expert/explorer/testnet/tx/efdef659a2295f2e1bd0012095fdea8e0638acc5fb9b758e856d084bcbd04bcc) |
-| G6d | the day passes, but the theft was cancelled | ❌ `NewPayee` | [`77fdc05e…`](https://stellar.expert/explorer/testnet/tx/77fdc05e567cff08eada0edefe94af69e4f8d4adb4daff924fc79347a17769fb) |
-| G7 | the owner announces a rule for an agent: 2 XLM a call, 5 a day, one shop | ✅ | [`5f29ac1e…`](https://stellar.expert/explorer/testnet/tx/5f29ac1e42abedb3029595d3d89a026a29c99d21a2958a1de0abaf0383f742e5) |
-| G7a | two public days later the agent is hired | ✅ | [`c56ec4ac…`](https://stellar.expert/explorer/testnet/tx/c56ec4acb6868284e382e2bd61020e7f33ecaca902e09370f6db559a477a85c9) |
-| G7b | the agent buys something for 2 XLM, with a key of its own | ✅ | [`c0d224b5…`](https://stellar.expert/explorer/testnet/tx/c0d224b576de7a926ab3c60dc5cd7ad7b7517ea96256ea5af6d34c273195d7b7) |
-| G7c | a prompt injection makes the agent pay the thief | ❌ `MandatePayee` | [`40eff907…`](https://stellar.expert/explorer/testnet/tx/40eff907924bae347d19d6ebd2a3cef6bbca11b66f718a7796f4de1b8be74f8d) |
-| G7d | the agent pays the shop too much at once | ❌ `MandateOver` | [`a22c21d5…`](https://stellar.expert/explorer/testnet/tx/a22c21d571b95f91c9254c477e43cd7e0dbd9a4d4eed3c87b51324522d5201ff) |
-| G7e | the agent calls a contract it has no business with | ❌ `MandateCall` | [`a0cbd567…`](https://stellar.expert/explorer/testnet/tx/a0cbd5677fe051e56847058cfd07cd5c028899945cfac675643d78f78a8fa3fe) |
-| G8 | somebody reveals the tripwire's secret: the agent is out, and the account freezes | ✅ | [`331b237e…`](https://stellar.expert/explorer/testnet/tx/331b237e48d0fba5bde0b35f8bbb6414834d104c51933088abc727388a68e1d5) |
-| G8a | the freeze is over, but the agent's mandate isn't coming back | ❌ `MandateEnded` | [`01fe9d6b…`](https://stellar.expert/explorer/testnet/tx/01fe9d6bd835491e6ee504ac7ef42c2f22ae5c5530ca298f9b6841dca0a34082) |
-| G9 | a deal, signed for its outcome: nothing may be missing afterwards | ✅ | [`16e7c659…`](https://stellar.expert/explorer/testnet/tx/16e7c659a7e73b5a32c8c3f291983e18fb2f79eaab046dddc2b7d17effcd84f6) |
-| G9a | the market turns crooked between signing and landing | ❌ `Broken` | [`71e2c64b…`](https://stellar.expert/explorer/testnet/tx/71e2c64b165204a016f9d101c901e0ce2ea3d2376ef1530bfdd4eee4861070d3) |
-| T1 | a vault for six people: no key alone can move anything | ✅ | [`e141abe9…`](https://stellar.expert/explorer/testnet/tx/e141abe9f3b1aca918b88c374f1b5df1bfe4089029ae57177b1e70c4b2905479) |
-| T2 | one person starts a payment, and tries to make it alone | ❌ `Signers` | [`60e7a2ec…`](https://stellar.expert/explorer/testnet/tx/60e7a2ecd5837fef1d857d05006ddde7fa859a22c52cb954f14d8a68305b1ed7) |
-| T2a | they approve their own payment | ❌ `OwnIntent` | [`0845bd53…`](https://stellar.expert/explorer/testnet/tx/0845bd53351b4d08962aa04db6d0fdde305c65693e5902739752308fb00e43d3) |
-| T2b | a second person approves | ✅ | [`b8c91c6a…`](https://stellar.expert/explorer/testnet/tx/b8c91c6a5dbd32108b9743a6ebbca4226d3db84bfeaac270b943c6ef249a5f23) |
-| T2c | a stranger carries it out: 50 XLM to a known payee | ✅ | [`3556d769…`](https://stellar.expert/explorer/testnet/tx/3556d76971f36c035d44ca0a99e0e5f42c7ebcca420caf6cd26a9416e918c24c) |
-| T3 | 51 more on the same day is 101 in total, so it needs a third person | ❌ `Signers` | [`684a60d6…`](https://stellar.expert/explorer/testnet/tx/684a60d678018d0feefa0ef93a214af2b4a14f96bd45e91e49641051a20d252d) |
-| T4 | a thief with TWO keys pays a new address: nobody else has read it | ❌ `WitnessMissing` | [`a613d433…`](https://stellar.expert/explorer/testnet/tx/a613d43328d93971c0cada93ea63c8f3df0a12b7ad8a1382b49a6385fd88eb49) |
-| T4a | the verifier was shown something harmless | ❌ `WitnessBlind` | [`b68bc875…`](https://stellar.expert/explorer/testnet/tx/b68bc8756408f5e84db040cd24ea9681462b73e7cd6c7005918bef4563302870) |
-| T4b | the verifier is fooled as well: the first payment waits a day all the same | ❌ `TooEarly` | [`a2637ca6…`](https://stellar.expert/explorer/testnet/tx/a2637ca6bd634cb1b96b4286fd657d5d8ae72b67aed11d1d5ff00d47ca974dbc) |
-| T4c | one person whose only job is to say no rejects it | ✅ | [`4522905d…`](https://stellar.expert/explorer/testnet/tx/4522905d55cc220c75a4ba7b99c61c67c60f24d112bbc5ef62d3682965ccf775) |
-| T4d | the thief tries again | ❌ `NoSuchIntent` | [`ffefe8c7…`](https://stellar.expert/explorer/testnet/tx/ffefe8c72f540e3b6ab0760f1214d95d2b34c5fba9d460ce370431408c11149a) |
-| T5 | the vault trades with a contract, only if nothing is missing afterwards | ✅ | [`084fbad0…`](https://stellar.expert/explorer/testnet/tx/084fbad0094ae274307029c6f9b811139490fa14d7c37c13ec193a4746c5ce45) |
-| T5a | the market turns crooked after everybody has approved | ❌ `Broken` | [`c92247a4…`](https://stellar.expert/explorer/testnet/tx/c92247a4c7c335935b6b9f6ad4e7e65b08509e9e8194c11c19f20315a5996cb6) |
-| T6 | three admins' keys are stolen: the vault still says for two days what they are up to | ❌ `TooEarly` | [`f2a4c53d…`](https://stellar.expert/explorer/testnet/tx/f2a4c53da746adcb99bfb394f477f202166479a534c4177fa38a83fdf9d1292e) |
-| T6a | one freezer stops everything | ✅ | [`82de2fec…`](https://stellar.expert/explorer/testnet/tx/82de2fecf73b0fb537f7baec345bb9e3fd62b51a1d12b2ec68131d5fd4b38f70) |
-| T6b | a payment from the frozen vault | ❌ `Frozen` | [`0c6e0466…`](https://stellar.expert/explorer/testnet/tx/0c6e046660fc10444c20f8b91002bb32f45c074276cd5edd30f14908708ae9e5) |
-| T6c | and brings all of it to the haven, the only place a freezer can send it | ✅ | [`e1f428f7…`](https://stellar.expert/explorer/testnet/tx/e1f428f73a6b681f038844e88f2b12ec3783460f8ee45c6db6134575a83a6f08) |
-| T7 | two public days later, a member whose key was stolen is replaced | ✅ | [`3d27d3f1…`](https://stellar.expert/explorer/testnet/tx/3d27d3f19f6bc4a0fa88d944dd9f2c20aeec18c7ddaf200cc5c964910670bc64) |
-| T8 | the old key starts a payment | ❌ `WrongRole` | [`4d2ae077…`](https://stellar.expert/explorer/testnet/tx/4d2ae0775a0d5a291e1f50d2f75d61b9c619ea21074d27d479d9e08394d017cf) |
-| L1 | one person's vault, with two heirs and a friend | ✅ | [`310bbb51…`](https://stellar.expert/explorer/testnet/tx/310bbb5136cac16536891b9a3236c8a2b70bc76cb465901c49c37948a360e544) |
-| L2 | an heir can't wait | ❌ `StillAlive` | [`a97db0e8…`](https://stellar.expert/explorer/testnet/tx/a97db0e80fc6830867f18774c3012cd24789699f738c80ee3d7fe839893c74c6) |
-| L3 | after two silent days an heir says so, in public | ✅ | [`1496ebe4…`](https://stellar.expert/explorer/testnet/tx/1496ebe4013cec1e7ced044a5ca7984447e93693edd4c833aeb3c3336821f548) |
-| L4 | the owner was only travelling. One tap ends it | ✅ | [`cce4414e…`](https://stellar.expert/explorer/testnet/tx/cce4414e7350bd9459198fa4f1267d8f80bf1396ff7a03d3aad20deac0767025) |
-| L4a | the heirs try to go on | ❌ `NoEstate` | [`7dfc6814…`](https://stellar.expert/explorer/testnet/tx/7dfc68147c45e02ceab7e97f5e0d797db278431bcff82f0e4b137d79ddbb18f8) |
-| L5 | silence again, and this time nobody answers | ✅ | [`23b6d1c4…`](https://stellar.expert/explorer/testnet/tx/23b6d1c46ef609709c8a767b4dc1eba6c8941ee314a46636d5b38de81a28b43f) |
-| L5a | one heir alone isn't enough | ❌ `Signers` | [`09d56a02…`](https://stellar.expert/explorer/testnet/tx/09d56a0240cdbb0467eaeceae44dabc4f83e0802b2b2e31ce95a22f31d7ce854) |
-| L5b | the friend agrees that it is time | ✅ | [`77491405…`](https://stellar.expert/explorer/testnet/tx/77491405debb10649ac34bec719d8858eb9aca3c729c1898e37df5960e1f82d6) |
-| L5c | the owner is called for one more day | ❌ `TooEarly` | [`10ac833d…`](https://stellar.expert/explorer/testnet/tx/10ac833db08ea96cac14dab2bc7d78fc1e41fd5c8d1c41aaf2d9a703ba3fe147) |
-| L6 | a quarter goes to the heirs, 60 to 40 | ✅ | [`60e8cbcf…`](https://stellar.expert/explorer/testnet/tx/60e8cbcfd4bb75d46dbe5d2c6f31ab6b0ce9c3f15c9f222fdeaae165543075d5) |
-| L6a | the rest has to wait: the owner could still come back | ❌ `NothingDue` | [`f6b70b3d…`](https://stellar.expert/explorer/testnet/tx/f6b70b3dabbf9299127f396099bf52743aa9191896ffda7bc5a934fb29d48a8d) |
-| L7 | two days later the rest follows | ✅ | [`a599d7d6…`](https://stellar.expert/explorer/testnet/tx/a599d7d60326329ecb47a570f679c036a6716901eae1572f86414d1b5f1da202) |
+| G1 | an unchanged OpenZeppelin account is born with the guard on its first rule | ✅ | [`7ea35db5…`](https://stellar.expert/explorer/testnet/tx/7ea35db59da5342ec6ee6a3169628c8bed86c2fc9c119bf2eb7e66d103b7e8b7) |
+| G2 | the owner pays 10 XLM to somebody known, at once | ✅ | [`bb6142dc…`](https://stellar.expert/explorer/testnet/tx/bb6142dcfff14027d36f6ce76b4fc9014d0193623f17c242350e070cfc6a827e) |
+| G3 | a thief with BOTH owner keys pays themself | ❌ `NewPayee` | [`98c50219…`](https://stellar.expert/explorer/testnet/tx/98c50219be50ef6b56d701bf5ea934126bb713dcf05ce2662f572babf2a957dd) |
+| G3a | the thief sends more than the daily budget to somebody known | ❌ `OverBudget` | [`b9ef6a27…`](https://stellar.expert/explorer/testnet/tx/b9ef6a27d57c1ebb492749b255a7a94c5d252f9a5892d233f1e48267ad6662f4) |
+| G3b | the thief asks for an allowance instead of a payment | ❌ `Allowance` | [`ec2ccf0c…`](https://stellar.expert/explorer/testnet/tx/ec2ccf0c42bf53b536ed016dd1dc8ce017634a33942e54d4c81799332b68b114) |
+| G3c | the thief adds a rule that the guard isn't on | ❌ `OpenRule` | [`f2ea2723…`](https://stellar.expert/explorer/testnet/tx/f2ea27232578683f6ba980c8ed2b9d9df2923ddf9530cd651587ed3f6217e9f9) |
+| G3d | a signer whose verifier no auditor of this account has read | ❌ `Unattested` | [`42b1020f…`](https://stellar.expert/explorer/testnet/tx/42b1020fcdc56eee1d6f0da06de137140b46fca7e64593f411768467c95f8a00) |
+| G3e | the thief takes the guard off | ❌ `Settings` | [`6c923166…`](https://stellar.expert/explorer/testnet/tx/6c92316681f53e93e2ec2e1fa486f30e15b0dd0c0c48df84e15d2f66421de55c) |
+| G3f | the thief announces a payment, without the witness | ❌ `WitnessMissing` | [`bd793398…`](https://stellar.expert/explorer/testnet/tx/bd793398c85f28d743f770bc267fd64a17e915a94759e1cf7080cdd83ee8ec4b) |
+| G3g | the thief lies to the witness about what is signed | ❌ `WitnessBlind` | [`85a999e0…`](https://stellar.expert/explorer/testnet/tx/85a999e0acb86b56c44734b71673d1b45b0ee4b2659da0e430277ebbd462e4c5) |
+| G4 | a good price for something that only calls itself USDC | ❌ `FakeAsset` | [`9cf606af…`](https://stellar.expert/explorer/testnet/tx/9cf606af50bfea220cc366153b4bee1bbf3dfb548c8895af5f950ac2bc9c8c3c) |
+| G5 | the owner announces 300 XLM to a new payee. A guardian stands behind it | ✅ | [`635360fb…`](https://stellar.expert/explorer/testnet/tx/635360fbfa32462a8209d034a2f6a8942f0886dc6ac46779e0fe0bc3cc7ab560) |
+| G5a | the thief, with both keys, calls it off | ❌ `Backed` | [`2312c86c…`](https://stellar.expert/explorer/testnet/tx/2312c86c8c18cfc2e43d3bf506c49cdd1b696d67b2025ef190fd14a16cfb9683) |
+| G5b | after a public day the payment goes through, exactly as announced | ✅ | [`e103badd…`](https://stellar.expert/explorer/testnet/tx/e103baddf49f0cc9a200f3b85f3d885e92e695427c09204f4ed050db829abfdb) |
+| G6 | a thief who has fooled the witness, too, announces 600 XLM to themself | ✅ | [`d3f7626f…`](https://stellar.expert/explorer/testnet/tx/d3f7626fb0b92ec2281b2318cc79b74df64dd0c6324b6c62b7cd2b5cc44bac72) |
+| G6a | a guardian presses stop: a day's freeze, and the announcement is gone | ✅ | [`581ec8b4…`](https://stellar.expert/explorer/testnet/tx/581ec8b4e8fc03835bf9ac4563ee43641290f8c02fb5ba2d262a053414d5658a) |
+| G6b | the thief pays somebody known from the frozen account | ❌ `Frozen` | [`02ba0c57…`](https://stellar.expert/explorer/testnet/tx/02ba0c573167eb1aaa74df65200737148361018ed333ff4b6c605d7dcb5eec19) |
+| G6c | the owner still reaches the haven | ✅ | [`6f772628…`](https://stellar.expert/explorer/testnet/tx/6f772628a4561fff9607d496192a5e224d906ae12641305765d36f7a9803a131) |
+| G6d | the day passes, but the theft was cancelled | ❌ `NewPayee` | [`3c52c320…`](https://stellar.expert/explorer/testnet/tx/3c52c3201813192834a46539e3711cff424ef50ee41066a1ba269766931eb2e4) |
+| G7 | the owner announces a rule for an agent: 2 XLM a call, 5 a day, one shop | ✅ | [`694a66f5…`](https://stellar.expert/explorer/testnet/tx/694a66f54318270d6ff83899fdf468094fff8f1901e3132000d0db72b902adaf) |
+| G7a | two public days later the agent is hired | ✅ | [`45939c28…`](https://stellar.expert/explorer/testnet/tx/45939c2877e27406c68c817813b451102ed1b679189406340e9d4b09db5539c8) |
+| G7b | the agent buys something for 2 XLM, with a key of its own | ✅ | [`87423ce6…`](https://stellar.expert/explorer/testnet/tx/87423ce6603bb716917288cef3caadca3b33a436498c9a18726b27824f8f3103) |
+| G7c | a prompt injection makes the agent pay the thief | ❌ `MandatePayee` | [`d074faac…`](https://stellar.expert/explorer/testnet/tx/d074faac94dca718137b221063a11a88b65a3e16a62163322da21fe30f2b66fc) |
+| G7d | the agent pays the shop too much at once | ❌ `MandateOver` | [`fa5c0a79…`](https://stellar.expert/explorer/testnet/tx/fa5c0a7928c35725c7ff9c07e0d4e6cac47557527e504124ef4c365fb55bd3bc) |
+| G7e | the agent calls a contract it has no business with | ❌ `MandateCall` | [`87dd1ad7…`](https://stellar.expert/explorer/testnet/tx/87dd1ad765d6f137f42fdbcb59aae927c50beddec7f8a1bdb922ae76554a09ad) |
+| G8 | somebody reveals the tripwire's secret: the agent is out, and the account freezes | ✅ | [`df8d5c5a…`](https://stellar.expert/explorer/testnet/tx/df8d5c5a5a61828bb4cb42e50741b99a08cfcc8ba3c4f08b6eff5dee57596bd8) |
+| G8a | the freeze is over, but the agent's mandate isn't coming back | ❌ `MandateEnded` | [`a5aee7c8…`](https://stellar.expert/explorer/testnet/tx/a5aee7c8e3e5b997ad0b5f7e1a8aae490fc50417e9de59619fb130820a6d644f) |
+| G9 | a deal, signed for its outcome: nothing may be missing afterwards | ✅ | [`74eb1748…`](https://stellar.expert/explorer/testnet/tx/74eb1748bdc68e0f4a3c82ed18f6f6a18e60c035e46eda4f9a4e3b51dc8aa251) |
+| G9a | the market turns crooked between signing and landing | ❌ `Broken` | [`5ba357b1…`](https://stellar.expert/explorer/testnet/tx/5ba357b1083a4173d3176bffe4367d784182bb879911a0e5217a4bedbd4f8392) |
+| T1 | a vault for six people: no key alone can move anything | ✅ | [`59b2eb7a…`](https://stellar.expert/explorer/testnet/tx/59b2eb7af349d26e2c6827e2864c9d18c6f369c0a0b901b646a299ee88c4fb3a) |
+| T2 | one person starts a payment, and tries to make it alone | ❌ `Signers` | [`15a601ce…`](https://stellar.expert/explorer/testnet/tx/15a601ce72f2be5162e76ce1f66192dc1dabd27a85da632e13179307e9fdcdcb) |
+| T2a | they approve their own payment | ❌ `OwnIntent` | [`0bc56d6a…`](https://stellar.expert/explorer/testnet/tx/0bc56d6ad6c87cce786c78d77856a21852807a2c505af09b472b53e977d1010c) |
+| T2b | a second person approves | ✅ | [`b2183e95…`](https://stellar.expert/explorer/testnet/tx/b2183e9519b65963e722c90d4ec001ab2eb994b17385d0ec27c9d37c8f62912d) |
+| T2c | a stranger carries it out: 50 XLM to a known payee | ✅ | [`da509fca…`](https://stellar.expert/explorer/testnet/tx/da509fca37943fc4c2b9349d6d3f2d2a3c9c1998af84f2d8cfb6a93e9c66db89) |
+| T3 | 51 more on the same day is 101 in total, so it needs a third person | ❌ `Signers` | [`a9db0aa1…`](https://stellar.expert/explorer/testnet/tx/a9db0aa1ad46a1963bb23fd9bb5b7b28af7a3da5a248db7dc07034f92933d635) |
+| T4 | a thief with TWO keys pays a new address: nobody else has read it | ❌ `WitnessMissing` | [`4f40940d…`](https://stellar.expert/explorer/testnet/tx/4f40940d8d5a60d3f275f0c3d15b46b3d7f2643cfad6a334d0ea5b99e9a4b22c) |
+| T4a | the verifier was shown something harmless | ❌ `WitnessBlind` | [`c71dca53…`](https://stellar.expert/explorer/testnet/tx/c71dca53b47b13c7a7a94811dc5c64a7b70422bccb48e705b9562b262583fc18) |
+| T4b | the verifier is fooled as well: the first payment waits a day all the same | ❌ `TooEarly` | [`f459beeb…`](https://stellar.expert/explorer/testnet/tx/f459beebb81ff433597c8942ce8e8384cecc8dd6a3f1710a49249ae906b2199b) |
+| T4c | one person whose only job is to say no rejects it | ✅ | [`f29c4083…`](https://stellar.expert/explorer/testnet/tx/f29c40838b10497efca9b7d07ea6c912abdb675d6df2f93a502124e63347f75b) |
+| T4d | the thief tries again | ❌ `NoSuchIntent` | [`7717fd84…`](https://stellar.expert/explorer/testnet/tx/7717fd848bd55a9ddf69ace36be745ffc059108ef59aa54bb6cbbbfa8a480f26) |
+| T5 | the vault trades with a contract, only if nothing is missing afterwards | ✅ | [`eef9ddda…`](https://stellar.expert/explorer/testnet/tx/eef9ddda473dba3d1e78c82bad431f5090fc56d0c39d9aa4b134f48069d03bf6) |
+| T5a | the market turns crooked after everybody has approved | ❌ `Broken` | [`4a708571…`](https://stellar.expert/explorer/testnet/tx/4a708571c7868247b44615dfcea9981c5107066f6d03da7318ba7f67580e2d44) |
+| T6 | three admins' keys are stolen: the vault still says for two days what they are up to | ❌ `TooEarly` | [`a89a06ee…`](https://stellar.expert/explorer/testnet/tx/a89a06eeffee6b4b1560fe69c5c742f447077cffa04074d6167b1f6b02b85b1e) |
+| T6a | one freezer stops everything | ✅ | [`73e6af72…`](https://stellar.expert/explorer/testnet/tx/73e6af7243c7145f01502c65bca34120d8e7d293b7cbd9049c18c8e1b1d9a62b) |
+| T6b | a payment from the frozen vault | ❌ `Frozen` | [`3ff1be43…`](https://stellar.expert/explorer/testnet/tx/3ff1be431bf2411d763c3f217968dff6435cf23f2a0fe60cf9c06c178d3f8d63) |
+| T6c | and brings all of it to the haven, the only place a freezer can send it | ✅ | [`2bed7607…`](https://stellar.expert/explorer/testnet/tx/2bed7607ef438fffc8efb617e89c438beedff1c08fe5db891fca2181055d1ef7) |
+| T7 | two public days later, a member whose key was stolen is replaced | ✅ | [`d4024c61…`](https://stellar.expert/explorer/testnet/tx/d4024c610e3f6f49e35f52212ee88debd6ad1d987b7c48fb52d8a9f6fad6f934) |
+| T8 | the old key starts a payment | ❌ `WrongRole` | [`9a30e9db…`](https://stellar.expert/explorer/testnet/tx/9a30e9db09141c7193cb1c87e682ed604d0c7bb2e94a9c5055d7c0ec43fa1d00) |
+| L1 | one person's vault, with two heirs and a friend | ✅ | [`9c9b82a5…`](https://stellar.expert/explorer/testnet/tx/9c9b82a5573cf398ef07ce2ff55c44d11e0dc57c01e972015e3fb0daec8d23aa) |
+| L2 | an heir can't wait | ❌ `StillAlive` | [`0b8f241f…`](https://stellar.expert/explorer/testnet/tx/0b8f241f5cc245917e1205e092bddf4af743ce896e516cb9e9056539097a99e9) |
+| L3 | after two silent days an heir says so, in public | ✅ | [`59b111a9…`](https://stellar.expert/explorer/testnet/tx/59b111a9155256249f2e083197721cc64caef66805c1de8a9e2b9310aac5c645) |
+| L4 | the owner was only travelling. One tap ends it | ✅ | [`d2dd8cb6…`](https://stellar.expert/explorer/testnet/tx/d2dd8cb6d5485634f27d768157b52e7a3669e6e05a5b54c0ca214f423861bc9c) |
+| L4a | the heirs try to go on | ❌ `NoEstate` | [`5d856072…`](https://stellar.expert/explorer/testnet/tx/5d85607217b83f50d38277ae306e118d8c8f3a6619a6ac9f9cdd045297e94933) |
+| L5 | silence again, and this time nobody answers | ✅ | [`8291d15b…`](https://stellar.expert/explorer/testnet/tx/8291d15b9b3545494ac3eddfc6a10446c8fc8072de219e81e78feb8890c07675) |
+| L5a | one heir alone isn't enough | ❌ `Signers` | [`d0e36555…`](https://stellar.expert/explorer/testnet/tx/d0e365552fac13cb12bd53288d1479d549011284d7ccfa3da660430f5d9bec71) |
+| L5b | the friend agrees that it is time | ✅ | [`683cea14…`](https://stellar.expert/explorer/testnet/tx/683cea141622041611641d2349bd5b7ee1c2dfadf10f3c84cf664ffd76308389) |
+| L5c | the owner is called for one more day | ❌ `TooEarly` | [`b47b4de6…`](https://stellar.expert/explorer/testnet/tx/b47b4de65dc1e3603d27c575a529ad58b9250cd0553573dee476a6226fc2219a) |
+| L6 | a quarter goes to the heirs, 60 to 40 | ✅ | [`ac49ff25…`](https://stellar.expert/explorer/testnet/tx/ac49ff2584dffeba4d11affebbceeeb38cb84ebe19222d8afc4b8c49b2301faa) |
+| L6a | the rest has to wait: the owner could still come back | ❌ `NothingDue` | [`9dccd611…`](https://stellar.expert/explorer/testnet/tx/9dccd6116518d77c471e4fd18f8f73fe33e2bb309fb8894987858adccb1d85c0) |
+| L7 | two days later the rest follows | ✅ | [`f4691b04…`](https://stellar.expert/explorer/testnet/tx/f4691b04b817e688c7ac6687d19e311ca83b0dd23a7917069c7fac69de9d4310) |
 <!-- proof-v4:end -->
 
 ## Deployed contracts
@@ -238,12 +238,12 @@ Run of 2026-12-26 22:18 UTC.
 |---|---|
 | `quanta-guard`, the policy for OpenZeppelin accounts. One for everybody | [`CCT3LHNWQCOWBREFZY6YVQSQJXC6DL5Z4WWQOG2VN6T5UZ77RDHRWCLD`](https://stellar.expert/explorer/testnet/contract/CCT3LHNWQCOWBREFZY6YVQSQJXC6DL5Z4WWQOG2VN6T5UZ77RDHRWCLD) |
 | `witness-verifier` | [`CB7T7R4VI4V7JBGNQURIT4ZWX3M7NHZ4A6K5O7IAY573SJPTPGZXLKDO`](https://stellar.expert/explorer/testnet/contract/CB7T7R4VI4V7JBGNQURIT4ZWX3M7NHZ4A6K5O7IAY573SJPTPGZXLKDO) |
-| `asset-passport`. Its three attesters are ours | [`CDVCYV7J3FZ25YWLBG6NHSSMUYMUNE5UMM3BUXOKHKWWTULPNV4TGYDQ`](https://stellar.expert/explorer/testnet/contract/CDVCYV7J3FZ25YWLBG6NHSSMUYMUNE5UMM3BUXOKHKWWTULPNV4TGYDQ) |
+| `asset-passport`. Its three attesters are ours | [`CCL6PDOW5VO7M6BINHDFVPNOXMDTOT53YSFSS76TCAMJJPL6KEUTWXJW`](https://stellar.expert/explorer/testnet/contract/CCL6PDOW5VO7M6BINHDFVPNOXMDTOT53YSFSS76TCAMJJPL6KEUTWXJW) |
 | `module-registry`, open to every auditor | [`CC2NPAML4BW4PWPMJXGBF65ZCV4F25I32NMC7YTC6TAIQ5QI24VM6RYZ`](https://stellar.expert/explorer/testnet/contract/CC2NPAML4BW4PWPMJXGBF65ZCV4F25I32NMC7YTC6TAIQ5QI24VM6RYZ) |
 | `outcome` | [`CDURDRG4QQE6ZNCL6PTIOTJLWUR2WSDK7K53PDS2UU3QM5VM53KJKXYI`](https://stellar.expert/explorer/testnet/contract/CDURDRG4QQE6ZNCL6PTIOTJLWUR2WSDK7K53PDS2UU3QM5VM53KJKXYI) |
 | USDC on testnet, verified by the passport | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
-| Example OpenZeppelin account with the guard | [`CB4X4VR42A6GMAN7SHUN32NU5ZUKU5FGCAUCFOHTXJEKFIBUJFJEV3DP`](https://stellar.expert/explorer/testnet/contract/CB4X4VR42A6GMAN7SHUN32NU5ZUKU5FGCAUCFOHTXJEKFIBUJFJEV3DP) |
-| Example `quanta-vault` of six people, robbed and rescued | [`CBHZIMHD35IDM2B25Z7X235AHUZ4OH6C4FWPOIEJ242OCTP5M6HI4LFY`](https://stellar.expert/explorer/testnet/contract/CBHZIMHD35IDM2B25Z7X235AHUZ4OH6C4FWPOIEJ242OCTP5M6HI4LFY) |
-| Example `quanta-vault` of one person, handed to the heirs | [`CDITJLXXOAFN5HVLXPRJK7KONN2D7YUMHYF75QF4CRBFVEFMH5VHNTFX`](https://stellar.expert/explorer/testnet/contract/CDITJLXXOAFN5HVLXPRJK7KONN2D7YUMHYF75QF4CRBFVEFMH5VHNTFX) |
-| An asset of our own that calls itself USDC, **FAKE on purpose** | [`CB6GHX666H3ECXDTO2KCODNKQVALBC2HQXSZAYEZBMDXVIMUNAKZHRJ7`](https://stellar.expert/explorer/testnet/contract/CB6GHX666H3ECXDTO2KCODNKQVALBC2HQXSZAYEZBMDXVIMUNAKZHRJ7) |
+| Example OpenZeppelin account with the guard | [`CBVP7MIAHGIQMNLZ4Y5WZYYALF3A2ESR4K6EG7B5GHPZX6M37ZPT6VPB`](https://stellar.expert/explorer/testnet/contract/CBVP7MIAHGIQMNLZ4Y5WZYYALF3A2ESR4K6EG7B5GHPZX6M37ZPT6VPB) |
+| Example `quanta-vault` of six people, robbed and rescued | [`CAURODYMXOIZHZG5RC7SJPUHECHRO4TEFAXWC5NNPEIAXUQNOE53Z7OX`](https://stellar.expert/explorer/testnet/contract/CAURODYMXOIZHZG5RC7SJPUHECHRO4TEFAXWC5NNPEIAXUQNOE53Z7OX) |
+| Example `quanta-vault` of one person, handed to the heirs | [`CAKC3ZXJXW6R6IJAXYVWCFD5LP277TTRT53MHBRVT5FLTFI66U4WEOCH`](https://stellar.expert/explorer/testnet/contract/CAKC3ZXJXW6R6IJAXYVWCFD5LP277TTRT53MHBRVT5FLTFI66U4WEOCH) |
+| An asset of our own that calls itself USDC, **FAKE on purpose** | [`CCJJIM6TR557T4OQBZAWLC3CEYCYN35PSKLUHLML3LOGIPGKLAER4JPM`](https://stellar.expert/explorer/testnet/contract/CCJJIM6TR557T4OQBZAWLC3CEYCYN35PSKLUHLML3LOGIPGKLAER4JPM) |
 <!-- contracts-v4:end -->

@@ -64,6 +64,9 @@ pub enum Opinion {
 pub struct Vote {
     pub by: Address,
     pub opinion: Opinion,
+    /// Whose asset it is, according to this attester: `circle.com`. Vouching for
+    /// two different ones is a doubt and not an agreement.
+    pub domain: String,
     /// SHA-256 of what the attester looked at: the issuer's `stellar.toml`, for
     /// example.
     pub evidence: BytesN<32>,
@@ -75,8 +78,10 @@ pub struct Vote {
 pub struct Record {
     /// Empty for a contract token.
     pub code: String,
-    /// The domain on which the issuer lists the asset (SEP-1).
-    pub domain: String,
+    /// Enough attesters have agreed on it at some time. Doubts and expired votes
+    /// make such an asset unknown. Any other one is judged by its ticker as long
+    /// as the attesters are undecided, or one of them could cover for a fake.
+    pub verified_once: bool,
     pub votes: Vec<Vote>,
 }
 
@@ -222,26 +227,18 @@ impl AssetPassport {
         .publish(&env);
     }
 
-    /// What is known about `token`. One attester's warning is enough to suspend
-    /// a verified asset, so a doubt never has to win a vote first.
+    /// What is known about `token`. One attester's doubt is enough to suspend a
+    /// verified asset, so it never has to win a vote first.
     pub fn look(env: Env, token: Address) -> Class {
         if token == native(&env) {
             return Class::Verified;
         }
         if let Some(r) = record(&env, &token) {
-            let (yes, no) = count(&env, &r);
-            let min = min(&env);
-            return if no >= min {
-                Class::Flagged
-            } else if no == 0 && yes >= min {
-                Class::Verified
-            } else {
-                Class::Unknown
-            };
-        }
-        // Only the network's own asset contract is known to tell the truth
-        // about its ticker.
-        if token.executable() != Some(Executable::StellarAsset) {
+            match judge(&env, &r) {
+                Class::Unknown if !r.verified_once && classic(&token) => {}
+                clear => return clear,
+            }
+        } else if !classic(&token) {
             return Class::Other;
         }
         match SymbolClient::new(&env, &token).try_symbol() {
@@ -384,20 +381,39 @@ fn native(env: &Env) -> Address {
 }
 
 /// Votes of today's attesters that haven't run out: for and against.
-fn count(env: &Env, r: &Record) -> (u32, u32) {
+/// Only the network's own asset contract is known to tell the truth about its
+/// ticker.
+fn classic(token: &Address) -> bool {
+    token.executable() == Some(Executable::StellarAsset)
+}
+
+/// What the attesters say, without a look at the ticker.
+fn judge(env: &Env, r: &Record) -> Class {
     let now = env.ledger().timestamp();
     let who = attesters(env);
+    let min = min(env);
     let (mut yes, mut no) = (0, 0);
+    let mut domain: Option<String> = None;
+    let mut agree = true;
     for v in r.votes.iter() {
         if !who.contains(&v.by) || now >= v.at.saturating_add(VOTE_SECS) {
             continue;
         }
         match v.opinion {
-            Opinion::Vouch => yes += 1,
+            Opinion::Vouch => {
+                yes += 1;
+                agree &= domain.get_or_insert(v.domain.clone()) == &v.domain;
+            }
             Opinion::Warn => no += 1,
         }
     }
-    (yes, no)
+    if no >= min {
+        Class::Flagged
+    } else if no == 0 && agree && yes >= min {
+        Class::Verified
+    } else {
+        Class::Unknown
+    }
 }
 
 fn vote(
@@ -412,10 +428,9 @@ fn vote(
     must_attest(env, &by)?;
     let mut r = record(env, token).unwrap_or(Record {
         code: String::from_bytes(env, code.unwrap_or(&[])),
-        domain: domain.clone(),
+        verified_once: false,
         votes: Vec::new(env),
     });
-    r.domain = domain;
     // Votes of former attesters go, so the list can't grow forever.
     let who = attesters(env);
     let mut votes = Vec::new(env);
@@ -427,19 +442,22 @@ fn vote(
     votes.push_back(Vote {
         by: by.clone(),
         opinion,
+        domain,
         evidence: evidence.clone(),
         at: env.ledger().timestamp(),
     });
     r.votes = votes;
+    if judge(env, &r) == Class::Verified {
+        r.verified_once = true;
+        if let Some(code) = code {
+            protect(env, code);
+        }
+    }
     let key = Key::Record(token.clone());
     env.storage().persistent().set(&key, &r);
     env.storage()
         .persistent()
         .extend_ttl(&key, 90 * DAY, 180 * DAY);
-    let (yes, no) = count(env, &r);
-    if let (Some(code), 0, true) = (code, no, yes >= min(env)) {
-        protect(env, code);
-    }
     Voted {
         asset: token.clone(),
         by,

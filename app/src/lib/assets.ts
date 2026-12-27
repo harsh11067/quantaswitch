@@ -18,7 +18,7 @@ export interface Verdict {
   symbol: string;
   look: AssetClass;
   record?: PassportRecord;
-  votes: { by: string; warns: boolean; evidence: string }[];
+  votes: { by: string; warns: boolean; domain: string; evidence: string }[];
 }
 
 /** `C…`, or `CODE:G…`. */
@@ -43,7 +43,7 @@ export async function check(text: string): Promise<Verdict> {
     return { token, symbol: code, look: (await passport.taken(code)) ? "lookalike" : "unknown", votes: [] };
   }
   if (symbol === undefined) throw new Error("There is no token at this address on testnet.");
-  return { token, symbol, look, record, votes: (record?.votes ?? []).map((v) => ({ by: v.by, warns: v.opinion === 1, evidence: toHex(v.evidence) })) };
+  return { token, symbol, look, record, votes: (record?.votes ?? []).map((v) => ({ by: v.by, warns: v.opinion === 1, domain: v.domain, evidence: toHex(v.evidence) })) };
 }
 
 /** Anybody can issue an asset with any name. This one is yours. */

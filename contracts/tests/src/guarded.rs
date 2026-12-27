@@ -435,11 +435,20 @@ impl Guarded {
 
     /// Verifies an asset with all attesters. `code` and `issuer` as in XDR.
     pub fn vouch(&self, asset: &Bytes, opinion: Opinion, how_many: usize) -> Address {
+        self.vote(asset, opinion, "example.org", 0..how_many)
+    }
+    pub fn vote(
+        &self,
+        asset: &Bytes,
+        opinion: Opinion,
+        domain: &str,
+        who: std::ops::Range<usize>,
+    ) -> Address {
         let env = &self.w.env;
-        let domain = String::from_str(env, "example.org");
+        let domain = String::from_str(env, domain);
         let evidence = BytesN::from_array(env, &[7; 32]);
         let mut token = None;
-        for a in &self.attesters[..how_many] {
+        for a in &self.attesters[who] {
             env.mock_all_auths();
             token = Some(
                 self.passport()
