@@ -95,7 +95,7 @@ test("the bad release is judged by one's own rules, and its report is the one on
 });
 
 test("a dormancy plan is refused too early, and pays after the silence", async ({ page }) => {
-  await page.goto("/#/recovery");
+  await page.goto("/#/family");
   await button(page, "Try it in a minute").click();
   const will = page.getByTestId("will");
   await expect(will).toHaveAttribute("data-state", "waiting", { timeout: 60_000 });

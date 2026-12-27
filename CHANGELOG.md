@@ -2,6 +2,23 @@
 
 Every version runs on testnet only. None has been audited independently.
 
+## 4.0.0 · 2026-12-27
+
+**The account is the firewall.**
+
+- **The guard**, a policy for OpenZeppelin smart accounts, whose code stays untouched: a daily budget, announcements that are public for a day or more, guardians, a haven, a breaker, and only programs that auditors know
+- **The shared vault**: the more leaves in a day, the more people and time it takes. With an estate for heirs that one sign of life ends
+- **Mandates for agents** on such accounts, and an MCP server with two tools
+- **The asset passport**: several attesters say which USDC is the real one, and lookalikes are refused
+- **A module registry** for auditors, a **second reader** for OpenZeppelin accounts, and **`outcome`**, which compares the balances of any account after its calls
+- **One policy kernel** for all of it, written twice and compared on 400,000 requests
+- `qs-verify` reads guarded OpenZeppelin accounts, too
+- Watchtower: watches guarded accounts and shared vaults, and calls off a theft as an appointed guardian
+- App: Firewall, Agents, Treasury, Family and Assets pages
+- Command line: `quanta guard`, `quanta asset`, `quanta attest`
+- Fixed: when you slept through a theft on the Rescue page, the money was safe, but the page waited forever for the thief's last attempt
+- Fixed before release, found in our own review: a single attester could cover for a fake asset, or put another domain on a verified one
+
 ## 3.0.0 · 2026-12-26
 
 **The right key, the wrong meaning.**

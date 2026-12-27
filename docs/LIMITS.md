@@ -41,6 +41,21 @@ This list is complete as far as we know. If you find something that belongs here
 
 More in [v3/DESIGN.md](./v3/DESIGN.md#what-it-cant-do). What the plan has and we didn't build is in [v3](./v3/README.md#what-is-not-built).
 
+## Guarded accounts and vaults
+
+- **A thief with every owner key can still pay people you already pay,** up to the day's budget. A payment to anybody else leaves after a public day, unless a guardian calls it off.
+- **A public day is worth nothing if nobody looks.** Name guardians, and let one of them be a watchtower.
+- **The guard sees what a call asks the account for,** not what a listed contract does with the money afterwards. `outcome` does.
+- **It needs an OpenZeppelin account with `execute`,** and works only on rules that carry it. The guard refuses to let a rule without it be added, but it can't help an account whose owner never installed it everywhere.
+- **Limits are per token.** There is no limit in dollars, because whoever moves the price would move the limit.
+- **An agent can waste its mandate** on whatever it was talked into. A planted key is noticed only when a payment with it succeeds.
+- **The passport is as honest as its attesters.** In our demos all of them are ours, and so are the auditors in the module registry.
+- **Enough stolen keys open a vault,** if nobody says no in time. And a freezer can stop payments for one day in three.
+- **An estate can't tell death from a long illness,** and isn't a will in the eyes of the law.
+- **Both implementations of the policy kernel have the same author.** They protect against slips and not against a wrong idea.
+
+More in [GUARD](./v4/GUARD.md#what-it-cant-do), [VAULT](./v4/VAULT.md#what-it-cant-do) and [ASSETS-AND-AGENTS](./v4/ASSETS-AND-AGENTS.md#what-this-cant-do).
+
 ## Ordinary `G…` accounts
 
 - **They can't be made safe from the inside.** Their Ed25519 key is the master. That changes only when the protocol allows it: CAP-72 is a draft without a protocol version.

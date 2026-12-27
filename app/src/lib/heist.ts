@@ -211,13 +211,14 @@ export class Heist {
   // ---- the thief ----
 
   /** Lands a refusal, or lets the call through if nobody stopped it. */
-  async #attempt(text: string, call: AuthorizedCall): Promise<boolean> {
+  async #attempt(text: string, call: AuthorizedCall, plans: bigint[] = []): Promise<boolean> {
     try {
       const r = await landRefusal(server, PASSPHRASE, this.#payer, call, {
         names: this.hot.names,
         touches: [this.hot.id, d.native_token, d.canary_ed25519, d.canary_p256],
-        // A payment is taken off the queue before the token is asked for it.
-        writes: rescueKeys(this.hot.id, { paid: [this.#thief.publicKey()] }),
+        // A payment is taken off the queue, with the plan it may carry, before
+        // the token is asked for it.
+        writes: rescueKeys(this.hot.id, { paid: [this.#thief.publicKey()], plans }),
         keys: [balanceKey(d.native_token, this.hot.id)],
       });
       this.#tell({ who: "thief", text, hash: r.hash, refusal: r.error });
@@ -256,7 +257,7 @@ export class Heist {
   async collect(id: bigint): Promise<boolean> {
     step("The thief comes to collect");
     const func = invocation(this.hot.id, "execute_queued", specs.rescue.funcArgsToScVals("execute_queued", { id }));
-    return this.#attempt("Comes to collect the queued payment", { func, auth: [] });
+    return this.#attempt("Comes to collect the queued payment", { func, auth: [] }, [id]);
   }
 
   async despair(): Promise<void> {

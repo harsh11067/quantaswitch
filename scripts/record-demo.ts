@@ -126,6 +126,7 @@ const cut = async (until: () => Promise<unknown>, note: string) => {
 };
 
 const go = async (hash: string) => {
+  await say("");
   await page.evaluate((h) => void (location.hash = h), `#/${hash}`);
   await wait(1);
   await page.evaluate(() => scrollTo(0, 0));
@@ -142,6 +143,7 @@ const turn = async (list: Locator, name: string, note: string, s: number) => {
   const before = await list.count();
   await press(name);
   await cut(() => list.nth(before).waitFor(), note);
+  await show(list.first());
   await wait(s);
 };
 
@@ -154,7 +156,7 @@ await wait(3.2);
 await uncover();
 
 await go("firewall");
-await say("On most accounts, whoever has the key has the money. So take this account with 1,000 XLM. The thief gets every key.");
+await say("On most accounts, whoever has the key has the money. So take this account with 500 XLM. The thief gets every key.");
 await wait(2.5);
 await press("Build it, and lose the keys");
 const robbery = page.getByTestId("robbery");
@@ -197,13 +199,13 @@ await press("Start it");
 await cut(() => main.getByText("The payment is public now").first().waitFor(), "Anna starts a payment. Everybody can see it, and what it still needs.");
 await wait(2.5);
 await press("Carry it out");
-await cut(() => main.getByText("Not enough people have agreed yet.").first().waitFor(), "Alone, she can't make it.");
+await cut(() => main.getByText("Not enough people have agreed yet.").first().waitFor(), "Anna alone can't make it.");
 await show(page.getByTestId("queue"));
 await wait(3);
 await shot("treasury");
 await press("Fred");
 await press("Freeze it");
-await cut(() => main.getByText("Frozen for a day").first().waitFor(), "Fred thinks that keys were stolen. His only right is to say no.");
+await cut(() => main.getByText("Frozen for a day").first().waitFor(), "Fred thinks that keys were stolen. Fred's only right is to say no.");
 await wait(1.5);
 await press("Bring it all to the haven");
 await cut(() => main.getByText("All of it is in the haven").first().waitFor(), "And to bring everything to one place: home.");
@@ -214,8 +216,8 @@ await say("Anybody can issue an asset called USDC. We counted 610 that aren't Ci
 await wait(3.5);
 await page.getByLabel("Its name").fill("U5DC");
 await press("Issue it on testnet");
-await cut(() => main.getByText("A lookalike").first().waitFor(), "This one is ours, seconds old. The passport already knows what it is.");
-await show(main.getByText("A lookalike").first());
+await cut(() => page.getByTestId("verdict").first().waitFor(), "This one is ours, seconds old. The passport already knows what it is.");
+await show(page.getByTestId("verdict").first());
 await wait(3);
 await press("Buy it with both keys");
 await cut(() => main.getByText("Refused on chain.").first().waitFor(), "A guarded account won't buy it, whatever its owner signs.");
@@ -248,7 +250,9 @@ await shot("lab");
 
 await go("radar");
 await say("And one day a quantum computer signs with your key. Ed25519 alone guards 49.1 billion XLM on Mainnet. We counted every account.");
-await wait(5.5);
+await wait(1);
+await show(page.getByText("49.1", { exact: false }).first());
+await wait(5);
 await shot("radar");
 
 await go("lifeboat");

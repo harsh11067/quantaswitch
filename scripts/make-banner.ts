@@ -17,7 +17,7 @@ for (const [name, width, height, size] of [["banner", 1280, 420, 84], ["social",
       <div style="position:fixed;inset:0;background:linear-gradient(90deg,rgba(8,6,20,.94) 0%,rgba(8,6,20,.72) 42%,rgba(8,6,20,0) 78%)"></div>
       <div style="position:fixed;inset:0;padding:0 64px;display:flex;flex-direction:column;justify-content:center;gap:18px;color:#fff">
         <div style="display:flex;align-items:center;gap:22px"><img src="/favicon.svg" style="height:${px * 0.82}px"><span style="font:400 ${px}px/1 var(--serif);letter-spacing:-.025em">QuantaSwitch</span></div>
-        <div style="font:500 27px/1.4 var(--sans);color:#e4dbf8;max-width:640px;text-wrap:balance">Post-quantum accounts for Stellar.<br>Commit today. Switch at Q-Day.</div>
+        <div style="font:500 27px/1.4 var(--sans);color:#e4dbf8;max-width:640px;text-wrap:balance">The account is the firewall.<br>For Stellar, and ready for Q-Day.</div>
       </div>`;
   }, size);
   await page.waitForTimeout(800);

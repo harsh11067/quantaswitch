@@ -103,6 +103,30 @@ A `G...` guardian can be forged by the very attacker that lockdown is about. Onc
 
 **45. The lab shows what is still lost.** A table of zeros would look better, and nobody should believe it.
 
+**46. A policy for other people's accounts, not another account.** Ours can do more, but nobody changes their wallet for it. OpenZeppelin's accounts ask a policy each time a key signs, so the firewall can live there and their code stays as it is.
+
+**47. One guard for everybody, without an owner.** A contract that someone can upgrade would be the best target of all. Whoever wants a newer guard announces it and waits, like for any other change.
+
+**48. One policy, not nine.** The plan had a small module for each rule. An account can have five policies per rule, each would see only its own part, and the order would matter. One question gets one answer now.
+
+**49. The rules are written down first, and built twice.** A mistake in the rules is the most expensive one, because it is refused or allowed everywhere at once. The specification is short enough to read. Rust and TypeScript follow it separately, and `qs-verify` reads the calls without either.
+
+**50. A guardian can stand behind an announcement.** If the owner's key is stolen, the thief can cancel whatever the owner starts, for ever. With a guardian behind it, only a guardian can.
+
+**51. Nobody can stop an account twice in three days.** A guardian who can stop it always could hold it to ransom.
+
+**52. No limit in dollars.** It needs a price, and whoever moves the price moves the limit.
+
+**53. The program around the agent is no safeguard.** Whatever it checks, an agent with the same key could go around it. So it checks nothing that the account doesn't, and we test with an agent that does whatever it is told.
+
+**54. The vault holds the money itself.** With a policy on somebody's account, the account's own rules could change around it.
+
+**55. Silence is called out before it counts.** An estate opens in public, the owner is called for as long as they chose, and people who know them have to agree. Whoever only looks at a timer pays heirs of the living.
+
+**56. The watchtower cancels only where another guardian could have stood behind it.** Otherwise a program could lock an owner out of their own account.
+
+**57. One attester can raise a doubt and can't give an answer.** A single vote suspends a verified asset. It can neither verify one nor cover for a fake.
+
 ## Practical
 
 - **Sessions** are "classical" because of their key type, not because of a flag someone could set wrong. ML-DSA sessions survive lockdown; Ed25519 sessions don't.
