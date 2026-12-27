@@ -7,7 +7,7 @@
 //! rest is what a thief would try next, and a thief who tries things at random.
 
 use proptest::prelude::*;
-use quanta_account_v2::{Allowed, Bound, By, Call, Change, Shield};
+use quanta_account_v2::{Allowed, Bound, By, Call, Change, Grant, Shield};
 use quanta_guard::{Function, GuardError as G, Perimeter};
 use quanta_tests::{
     guarded::{asset, sac, Guarded, Key},
@@ -256,6 +256,83 @@ fn in_public(v: &V2, plan: &Plan) -> u64 {
     wait
 }
 
+/// An agent's key is held to its job also in what a call names. Whom the owner
+/// knows is none of its business.
+#[test]
+fn an_agent_of_version_2_names_nobody_outside_its_mandate() {
+    let v = shielded();
+    let env = &v.env;
+    let bank = bank_for(env, &v.token(), &v.acct);
+    let market = env.register(drill_market::DrillMarket, ());
+    let (key, shop, friend) = (Ed::new(60), Address::generate(env), Address::generate(env));
+    v.propose(v.cp(), By::Owner, Change::Trust(friend.clone()))
+        .unwrap();
+    v.advance(3 * DAY);
+    v.apply(v.client().pending().last().unwrap().id).unwrap();
+    let mut p = crate::shield::mandate(&v, &key, &[&shop], None);
+    let f = |c: &Address, f: &str| Allowed {
+        contract: c.clone(),
+        func: sym(env, f),
+    };
+    p.calls = vec![env, f(&bank, "split"), f(&market, "swap")];
+    p.ttl_secs = 60 * DAY;
+    v.propose(v.cp(), By::Owner, Change::Mandate(p)).unwrap();
+    v.advance(3 * DAY);
+    v.apply(v.client().pending().last().unwrap().id).unwrap();
+    let ask = |who: &Address| {
+        v.advance(DAY);
+        let to = (v.acct.clone(), 1i128, vec![env, who.clone()]).into_val(env);
+        run(&v, K::M(0, &key), &one(&v, &bank, "split", to)).map(|_| ())
+    };
+    for mine in [&shop, &market, &v.haven, &v.acct] {
+        ask(mine).unwrap();
+    }
+    let over = Err(crate::code2(crate::E2::MandateExceeded));
+    for other in [&v.thief, &friend] {
+        assert_eq!(ask(other), over);
+        assert_eq!(v.balance(other), 0);
+    }
+    // What it lets a contract do in its name is held to the same functions.
+    v.advance(DAY);
+    let inside = |c: &Address, func: &str| {
+        let to = (v.acct.clone(), 1i128, vec![env, shop.clone()]).into_val(env);
+        let mut plan = one(&v, &bank, "split", to);
+        let mut call = plan.0.get(0).unwrap();
+        call.grants = vec![
+            env,
+            Grant {
+                contract: c.clone(),
+                func: sym(env, func),
+                args: vec![env],
+                grants: vec![env],
+            },
+        ];
+        plan.0.set(0, call);
+        let r = run(&v, K::M(0, &key), &plan).map(|_| ());
+        v.advance(DAY);
+        r
+    };
+    inside(&market, "swap").unwrap();
+    assert_eq!(inside(&market, "turn"), over);
+    assert_eq!(inside(&bank, "swap"), over);
+    // What the agent has signed for says nothing about who comes later, not
+    // even with the same plan.
+    let to = |who: &Address| {
+        let args = (v.acct.clone(), 1i128, vec![env, who.clone()]).into_val(env);
+        one(&v, &bank, "split", args)
+    };
+    in_public(&v, &to(&friend));
+    v.advance(DAY);
+    let ctx = vec![env, v.w.ctx(&v.acct, "execute", to(&friend).into_val(env))];
+    v.check(K::M(0, &key), &ctx).unwrap();
+    v.clocks(5, 1);
+    run(&v, v.cp(), &to(&friend)).unwrap();
+    // New code behind the old address isn't what the owner has agreed to.
+    ask(&shop).unwrap();
+    turn(env, &bank);
+    assert_eq!(ask(&shop), over);
+}
+
 /// Runs into `why` and moves nothing.
 #[track_caller]
 fn stopped(v: &V2, k: K, plan: &Plan, why: crate::E2) {
@@ -323,6 +400,37 @@ fn no_way_of_naming_a_stranger_gets_by() {
         assert_eq!(r.unwrap_err(), why, "{f}, known: {}", known.contains(&f));
     }
     assert_eq!(BankClient::new(env, &bank).held(&v.acct), DEPOSIT);
+}
+
+/// Before the shield nobody had a day to look. So nothing from then counts.
+#[test]
+fn what_was_called_without_the_shield_is_still_new() {
+    let v = V2::armed();
+    let env = &v.env;
+    let bank = bank_for(env, &v.token(), &v.acct);
+    v.propose(v.cp(), By::Owner, Change::Trust(bank.clone()))
+        .unwrap();
+    if let Some(p) = v.client().pending().last() {
+        v.advance(3 * DAY);
+        v.apply(p.id).unwrap();
+    }
+    let args = (v.acct.clone(), 1i128, v.acct.clone()).into_val(env);
+    let plan = one(&v, &bank, "withdraw", args);
+    in_public(&v, &plan);
+    let s = Shield {
+        known_only: true,
+        trip_percent: 0,
+        trip_count: 0,
+        witness: vec![env],
+        landing: false,
+        guardian_code: vec![env],
+    };
+    v.propose(v.cp(), By::Owner, Change::Shield(s)).unwrap();
+    v.advance(DAY);
+    stopped(&v, v.cp(), &plan, crate::E2::FirstUse);
+    in_public(&v, &plan);
+    v.advance(DAY);
+    run(&v, v.cp(), &plan).unwrap();
 }
 
 /// Nobody has to know which functions are dangerous.
@@ -424,6 +532,92 @@ fn a_share_is_worth_something_too() {
     // Said openly, it is more than any budget allows at once.
     stopped(&v, v.cp(), &redeem(500, Some(-500)), crate::E2::UseQueue);
     assert_eq!(c.balance(&v.acct), 500);
+}
+
+/// The list of what is weighed. Nothing on it that isn't there, and nobody can
+/// push off what was there first.
+#[test]
+fn what_is_weighed_is_what_it_has() {
+    let v = shielded();
+    let env = &v.env;
+    let none = one(&v, &env.register(Share, ()), "redeem", {
+        (v.acct.clone(), 0i128).into_val(env)
+    });
+    in_public(&v, &none);
+    assert!(v.client().holdings().is_empty());
+    let more = |n: usize| {
+        let mut plan: Plan = (vec![env], vec![env]);
+        for _ in 0..n {
+            let share = env.register(Share, ());
+            ShareClient::new(env, &share).mint(&v.acct, &5);
+            let args = (v.acct.clone(), 0i128).into_val(env);
+            plan.0.append(&one(&v, &share, "redeem", args).0);
+        }
+        env.cost_estimate().budget().reset_unlimited();
+        in_public(&v, &plan);
+        Vec::from_iter(env, plan.0.iter().map(|c| c.contract))
+    };
+    let mut first = more(7);
+    let next = more(7);
+    first.append(&next.slice(..5));
+    assert_eq!(v.client().holdings(), first);
+}
+
+/// A trusted contract beside it makes nobody else trusted.
+#[test]
+fn a_plan_waits_for_the_least_known_in_it() {
+    let v = shielded();
+    let env = &v.env;
+    let bank = || bank_for(env, &v.token(), &v.acct);
+    let (trusted, known, strange) = (bank(), bank(), bank());
+    v.propose(v.cp(), By::Owner, Change::Trust(trusted.clone()))
+        .unwrap();
+    v.advance(3 * DAY);
+    v.apply(v.client().pending().last().unwrap().id).unwrap();
+    let harvest = |banks: &[&Address], out: i128| {
+        let mut plan: Plan = (vec![env], vec![env]);
+        for b in banks {
+            let me = vec![env, v.acct.into_val(env)];
+            plan.0.append(&one(&v, b, "harvest", me).0);
+        }
+        plan.1.push_back(Bound {
+            asset: v.token(),
+            min_change: -out,
+        });
+        plan
+    };
+    let familiar = |b: &Address| v.client().familiar(b, &sym(env, "harvest"));
+    assert!(!familiar(&known));
+    in_public(&v, &harvest(&[&trusted, &known], 1));
+    assert!(familiar(&known) && familiar(&trusted) && !familiar(&strange));
+    let most = v.mine() * 2 / 3;
+    let wait = |banks: &[&Address]| {
+        v.own(v.cp(), "queue_execute", harvest(banks, most))
+            .unwrap();
+        let q = v.client().queue().last().unwrap();
+        v.own(v.cp(), "cancel", (By::Owner, q.id)).unwrap();
+        q.ready.secs - v.now()
+    };
+    assert_eq!(wait(&[&trusted]), DAY / 4);
+    assert_eq!(wait(&[&trusted, &known]), 3 * DAY);
+    assert_eq!(wait(&[&trusted, &strange]), 3 * DAY);
+}
+
+/// A name may hide deeper than the account looks. Then it is a stranger's.
+#[test]
+fn what_cant_be_read_is_never_known() {
+    let v = shielded();
+    let env = &v.env;
+    let bank = bank_for(env, &v.token(), &v.acct);
+    let harvest = |who: Val| one(&v, &bank, "harvest", vec![env, who]);
+    in_public(&v, &harvest(v.acct.to_val()));
+    v.advance(DAY);
+    run(&v, v.cp(), &harvest(v.acct.to_val())).unwrap();
+    let mut deep: Val = v.acct.to_val();
+    for _ in 0..12 {
+        deep = vec![env, deep].into_val(env);
+    }
+    stopped(&v, v.cp(), &harvest(deep), crate::E2::NewDestination);
 }
 
 // ---- the guard ---------------------------------------------------------------

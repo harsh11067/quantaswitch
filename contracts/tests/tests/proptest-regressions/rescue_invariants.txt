@@ -7,3 +7,4 @@
 cc 481d43b93be477fa56f70abd7ca845f82a545bfa542ed5c282c8979d37b98b57 # shrinks to ops = [Propose(C, Guardians(2), Haven), Advance(2070, 414), Advance(3722, 744), Advance(1208, 241), Apply(1), Queue(P, Classical, 1001)]
 cc ce5f42bd0ccd848b6e4cc42501a5b9092289a5bcfcd97f8cdab97d000d1f6da1 # shrinks to ops = [Propose(C, Guardians(2), TwoKeys(true)), AddSession(Cp), Pay(S, 1)]
 cc 30b7ad030fbe767c5f8e250bf27a8fefd1d458e2dc142a823f772acd3749c5da # shrinks to ops = [Queue(P, Owner, 1), Confirm(P, Classical, 1), Advance(500, 100), Open(1)]
+cc fc4d2ee14f30ab3e56c3536e83c4e0c21f887d1119af01dd67daa66abdfae46b # shrinks to ops = [Propose(C, Classical, Haven), ProposeKey(Cp), Propose(C, Guardians(2), Haven), Advance(2782, 556), Advance(1287, 257), Advance(1112, 222), Advance(1819, 363), Apply(2), Sweep(C, Guardians(2))]

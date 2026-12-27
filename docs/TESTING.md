@@ -2,7 +2,7 @@
 
 | Layer | Where | Status |
 |---|---|---|
-| Contract tests, with really signed authorization entries | `contracts/tests` | 408 tests pass |
+| Contract tests, with really signed authorization entries | `contracts/tests` | 413 tests pass |
 | Attacks through other contracts | `suite/value.rs` | 17 attacks by name, among them all seven of the [second review](./AUDIT.md#a-second-review), and two random ones in which a thief with every key tries to get money out before the public day is over |
 | Every claim | [CLAIMS.md](./CLAIMS.md), `claims.json` | each names the tests that attack it. `npm test` fails if one is missing |
 | The firewall for everybody's accounts | `suite/kernel.rs`, `guard.rs`, `vault.rs`, `passport.rs`, `outcome.rs`, `second_reader.rs` | The guard runs on OpenZeppelin's own account, natively and as compiled code |
@@ -132,7 +132,9 @@ The passport was changed after that run and went through one of its own: 109 mut
 
 After the second review, the lines that version 4.1 changed in the kernel, the guard, the passport and the vault went through it again: 212 mutants, of which 33 don't compile. The tests caught 166 of the other 179. Nine of the 13 survivors were gaps in the tests, not in the contracts, and are caught now: a fake asset beside an unknown one, for example, or new code behind a contract that a vault knows. The other four change no answer.
 
-That run first said "all caught", and it was wrong. The copies it works in had no compiled contracts, so the tests that load one failed for every mutant. Now the unchanged code has to pass in the copy first:
+The changed lines of the version 2 account came next: 176 mutants, of which 14 don't compile. The tests caught 142 of the other 162. All 20 survivors were gaps in the tests, and they are caught now. Nothing had tested that an agent's key is held to its mandate also in what a call names, that one stranger in a plan makes the whole plan wait, or that an argument too deep to read counts as unknown. The contract did the right thing in every case.
+
+Both runs first said too much. The copies they work in had no compiled contracts, so the tests that load one failed for every mutant. And one random fight, found with a mutant and remembered, failed for every mutant after it. Now the unchanged code has to pass in the copy first, and again at the end, and the copy can't write to `proptest-regressions`:
 
 ```bash
 QUANTA_REBUILD=1 cargo test -p quanta-tests --test suite     # in the copy, has to pass
@@ -144,6 +146,8 @@ QUANTA_REBUILD=1 cargo mutants --in-place --baseline=skip --timeout 900 --packag
 ## A false alarm worth keeping
 
 On 2026-12-26 the random fights for v2 failed once: two guardians had made the thief's address the haven, waited seven days, and a payment to it then waited only the short delay. The contract does what [RESCUE](./v2/RESCUE.md) says, since a haven is a trusted address and naming one takes the longest delay of all. The test's own model had forgotten the haven. The case is kept in `contracts/tests/tests/proptest-regressions` and runs first every time.
+
+A day later the same model was wrong once more in the same place: it didn't expect the emergency exit to pay a haven that is the thief's. This case is kept as well, and 2,000 random fights passed after the correction.
 
 ## Differential Authorization Replay
 

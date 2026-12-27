@@ -276,6 +276,11 @@ impl Fight {
             Op::Early(_, a, _) if ok => {
                 prop_assert!(!shut && matches!(a, As::Guardians(2..)));
             }
+            // To the haven as it was. Whoever got theirs named there, in public
+            // and for the whole wait, gets it all.
+            Op::Sweep(..) if before.haven.as_ref() == Some(&self.v.thief) => {
+                prop_assert_eq!(cold2, cold, "J5");
+            }
             Op::Sweep(..) => prop_assert_eq!(leaked, 0, "J5"),
             _ => {
                 prop_assert_eq!(leaked, 0, "J1: another way out");
