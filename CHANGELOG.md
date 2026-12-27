@@ -17,6 +17,8 @@ Every version runs on testnet only. None has been audited independently.
 - `qs-verify` follows the same rules, written from the page: 60,000 random requests, no difference
 - [CLAIMS.md](./docs/CLAIMS.md): every claim beside the test that attacks it
 - The watchtower sees every open proposal of a vault. One that had run out used to blind it, and twenty newer ones used to hide it
+- Alerts on Telegram are readable now: short addresses with a link, and what to do
+- App: a new attack on the Firewall page, through a market that the owner uses. And the app is online: [quantaswitch.vercel.app](https://quantaswitch.vercel.app)
 - New deployments of version 2 and version 4 on testnet. Accounts behind the guard of 4.0.0 stay as they are
 
 ## 4.0.0 · 2026-12-27

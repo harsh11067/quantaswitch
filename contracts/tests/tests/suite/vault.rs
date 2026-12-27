@@ -630,6 +630,33 @@ fn the_breaker_stops_a_burst() {
     assert_eq!(t.run(id), Err(V::Frozen));
 }
 
+/// Two tokens don't make two thefts.
+#[test]
+fn the_line_counts_all_tokens_together() {
+    let t = T::new(|t, p| {
+        p.trip_percent = 50;
+        p.tiers.push_back(Tier {
+            token: t.eur.clone(),
+            levels: p.tiers.get(0).unwrap().levels,
+        });
+    });
+    let admins = |token: &Address, amount| {
+        let id = t.propose(&t.anna, t.pay_in(token, &t.shop, amount));
+        t.c().needs(&id.unwrap()).admins
+    };
+    assert!(!admins(&t.eur, 500));
+    assert!(admins(&t.eur, 501));
+    let id = t.propose(&t.anna, t.pay(&t.shop, 400)).unwrap();
+    t.yes(&[&t.ben, &t.cleo], id);
+    t.wait(4 * HOUR);
+    t.run(id).unwrap();
+    // Four of ten parts are gone, so one is left, whatever the token.
+    for token in [&t.usd, &t.eur] {
+        assert!(!admins(token, 100));
+        assert!(admins(token, 101));
+    }
+}
+
 // ---- the policy -------------------------------------------------------------
 
 #[test]

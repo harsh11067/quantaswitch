@@ -8,9 +8,10 @@ use policy_kernel::flag;
 use quanta_guard::{Cap, Function, GuardError as G, Install, Mandate, Perimeter};
 use quanta_tests::{guarded::*, wasm};
 use soroban_sdk::{
+    contract, contractimpl,
     testutils::{storage::Persistent as _, Address as _, MuxedAddress as _},
     token::{StellarAssetClient, TokenClient},
-    vec, Address, BytesN, IntoVal, Map, MuxedAddress, String, Symbol, Val, Vec,
+    vec, Address, BytesN, Env, IntoVal, Map, MuxedAddress, String, Symbol, Val, Vec,
 };
 
 const E: &[Key] = &[Key::Ed];
@@ -371,9 +372,55 @@ fn a_rule_that_was_there_before_is_named() {
     g.wait(7 * DAY);
     g.own(E, "remove_policy", off).unwrap();
     assert_eq!(g.client().open_rules(&g.acct), vec![env, 1]);
+    assert_eq!(quanta_guard::UNSEEN, u32::MAX);
     // The perimeter stays for the first rule.
     assert_eq!(g.client().state(&g.acct).unwrap().rules, 1);
     no!(g, g.pay(E, &g.thief, 1), NewPayee);
+}
+
+/// Ids are never used twice. After 256 of them there can be a rule that nobody
+/// looks at, and then the answer has to say so.
+#[test]
+fn rules_that_nobody_can_look_at_are_named_too() {
+    let g = Guarded::plain();
+    let env = g.env();
+    // What the account answers when it is asked for its rules.
+    let answers = |id: u32| {
+        let a = env.register(ManyRules, (id, g.guard.clone()));
+        env.cost_estimate().budget().reset_unlimited();
+        g.client().open_rules(&a)
+    };
+    assert!(answers(0).is_empty());
+    assert!(answers(255).is_empty());
+    assert_eq!(answers(256), vec![env, u32::MAX]);
+}
+
+/// An account with a single rule, which has this id and carries the guard.
+#[contract]
+pub struct ManyRules;
+
+#[contractimpl]
+impl ManyRules {
+    pub fn __constructor(env: Env, id: u32, guard: Address) {
+        env.storage().instance().set(&0u32, &(id, guard));
+    }
+    pub fn get_context_rules_count(_env: Env) -> u32 {
+        1
+    }
+    pub fn get_context_rule(env: Env, id: u32) -> oz_types::ContextRule {
+        let (mine, guard): (u32, Address) = env.storage().instance().get(&0u32).unwrap();
+        assert_eq!(id, mine);
+        oz_types::ContextRule {
+            id,
+            context_type: ContextRuleType::Default,
+            name: String::from_str(&env, "only"),
+            signers: vec![&env],
+            signer_ids: vec![&env],
+            policies: vec![&env, guard],
+            policy_ids: vec![&env, 0],
+            valid_until: None,
+        }
+    }
 }
 
 #[test]
@@ -1253,6 +1300,19 @@ fn deals_with_fake_assets_are_refused() {
     }
     let p = swap(&other);
     assert_eq!((p.reason, p.wait_secs), (G::UnknownAsset as u32, Some(DAY)));
+    // An unknown asset beside a fake one doesn't hide it, wherever it stands.
+    for pair in [[&fake, &other], [&other, &fake]] {
+        let both: Vec<Val> = vec![
+            env,
+            pair[0].into_val(env),
+            pair[1].into_val(env),
+            5i128.into_val(env),
+        ];
+        let p = g
+            .client()
+            .preview(&g.acct, &g.call_of(&market, "swap", both));
+        assert_eq!((p.reason, p.wait_secs), (G::FakeAsset as u32, None));
+    }
     // More addresses than the guard wants to look up.
     let see = |args: Val| {
         let c = g.call_of(&market, "swap", vec![env, args]);
