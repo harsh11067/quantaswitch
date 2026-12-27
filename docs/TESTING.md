@@ -27,7 +27,7 @@
 | A backup tower that was never told about an account | `npm run drill:backup` | finds it on the ledger and carries it to its haven, in 80 seconds |
 | The watchtower as a guardian | `npm run drill:warden` | calls off a theft from a guarded account, opens a planted key, and reports on a vault |
 | A lying page against the second reader | `npm run drill:reader` | the page says 150 XLM to Alice, the request 900 XLM to somebody else. `qs-verify` shows it, and the account refuses without its signature |
-| Independent check of the above | `npm run verify` | 289 checks, reads testnet only |
+| Independent check of the above | `npm run verify` | 271 checks, and 18 more once you have built the contracts yourself. Reads testnet only |
 
 No contract test mocks authorization: entries are built and signed the way a client does it.
 
